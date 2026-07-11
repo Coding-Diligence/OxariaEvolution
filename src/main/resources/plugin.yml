@@ -1,0 +1,34 @@
+name: OxariaEvolutifs
+version: '${project.version}'
+main: fr.codingdiligence.oxariaEvolutifs.OxariaEvolutifs
+api-version: '1.21'
+author: CodingDiligence
+description: Items evolutifs custom pour Oxaria.
+
+softdepend:
+  - Vault
+  - EconomyShopGUI
+  - EconomyShopGUI-Premium
+  - OxariaFishing
+  - Jobs
+  - WorldEdit
+  - WorldGuard
+  - OxariaPets
+
+depend: [SuperiorSkyblock2]
+
+commands:
+  oxariaevolutifs:
+    description: Commande principale de OxariaEvolutifs.
+    aliases:
+      - oevolutifs
+      - oevo
+      - oei
+permissions:
+  oxariaevolutifs.addxp:
+    description: Permet d'ajouter de l'XP à l'item évolutif tenu par un joueur.
+    default: op
+
+  oxariaevolutifs.toggle:
+    description: Permet d'activer ou désactiver un type d'item évolutif.
+    default: op

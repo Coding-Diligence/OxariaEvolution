@@ -1,0 +1,1298 @@
+# ─────────────────────────────────────────────
+# OxariaEvolutifs
+# Plugin d'items évolutifs custom
+# ─────────────────────────────────────────────
+#
+# INFOS IMPORTANTES :
+#
+# - Chaque item peut avoir autant de niveaux que tu veux.
+# - Ici, chaque item a 5 niveaux.
+# - Les events custom sont uniquement au niveau 5 dans cette config.
+# - Si un event n'est pas écrit dans un niveau, il est automatiquement considéré comme désactivé.
+# - L'XP ne se reset jamais.
+# - Au niveau max, tu peux afficher l'XP totale avec {total_xp}.
+# - Les messages de l'auto-sell sont groupés toutes les X secondes.
+# - Chaque item possède une option `enabled` :
+#     true  = fonctionnement évolutif normal
+#     false = l'item reste giveable et garde son apparence/enchantements,
+#             mais ses effets T5, son XP évolutive et ses traitements spéciaux sont coupés.
+#
+# PLACEHOLDERS DISPONIBLES DANS LES NOMS ET LORES :
+#
+# {id} = id de l'item dans la config
+# {level} = niveau actuel
+# {max_level} = niveau maximum
+# {xp} = XP totale actuelle
+# {total_xp} = XP totale actuelle
+# {next_xp} = XP nécessaire pour le prochain niveau, ou MAX si niveau max
+#
+# ─────────────────────────────────────────────
+# EVENTS DISPONIBLES :
+# ─────────────────────────────────────────────
+#
+# LAVA_FISHING_SPEED
+# Fonctionne avec OxariaFishing.
+# Permet à une canne de pêcher plus vite dans la lave.
+#
+# multiplier:
+#   1.0 = vitesse normale
+#   2.0 = deux fois plus rapide
+#   3.0 = trois fois plus rapide
+#
+# Exemple :
+# effects:
+#   LAVA_FISHING_SPEED:
+#     enabled: true
+#     multiplier: 2.0
+#
+# ─────────────────────────────────────────────
+#
+# HOE_3X3
+# Permet à une houe de casser les cultures mûres en zone.
+#
+# radius:
+#   1 = 3x3
+#   2 = 5x5
+#   3 = 7x7
+#
+# replant:
+#   true = replante automatiquement
+#   false = ne replante pas
+#
+# Exemple :
+# effects:
+#   HOE_3X3:
+#     enabled: true
+#     radius: 1
+#     replant: true
+#
+# ─────────────────────────────────────────────
+#
+# PICKAXE_3X3
+# Permet à une pioche de casser en zone selon la direction du joueur.
+#
+# radius:
+#   1 = 3x3
+#   2 = 5x5
+#
+# only-same-type:
+#   true = casse seulement les blocs du même type que le bloc cassé
+#   false = casse tous les blocs autorisés autour
+#
+# worlds:
+#   [] = tous les mondes
+#   sinon mets une liste de mondes autorisés
+#
+# blocks-whitelist:
+#   [] = tous les blocs
+#   sinon mets une liste de blocs autorisés
+#
+# Exemple :
+# effects:
+#   PICKAXE_3X3:
+#     enabled: true
+#     radius: 1
+#     only-same-type: false
+#     worlds:
+#       - "world"
+#       - "mine"
+#     blocks-whitelist:
+#       - STONE
+#       - DEEPSLATE
+#
+# ─────────────────────────────────────────────
+#
+# AUTO_SELL
+# Peut être mis sur n'importe quel item.
+#
+# Sur une houe : vend les cultures récoltées.
+# Sur une pioche : vend les blocs cassés.
+# Sur une épée : vend les loots des mobs.
+#
+# multiplier:
+#   1.0 = prix normal
+#   1.20 = +20%
+#   1.50 = +50%
+#
+# items-whitelist:
+#   [] = peut vendre tous les items
+#   sinon vend uniquement les items dans la liste
+#
+# items-blacklist:
+#   [] = aucun item blacklist
+#   sinon ces items ne seront jamais vendus
+#
+# IMPORTANT :
+# - La blacklist est prioritaire sur la whitelist.
+# - Les items non vendus tombent au sol.
+# - Le message est envoyé toutes les summary-interval-seconds.
+#
+# Exemple :
+# effects:
+#   AUTO_SELL:
+#     enabled: true
+#     multiplier: 1.20
+#     items-whitelist:
+#       - WHEAT
+#       - CARROT
+#     items-blacklist:
+#       - WHEAT_SEEDS
+#
+# ─────────────────────────────────────────────
+#
+# BOW_INSTANT_SHOT
+# Permet à un arc de tirer instantanément sans chargement.
+# Les dégâts viennent de l'arc vanilla + ses enchantements.
+# Il ne faut donc pas mettre "damage" dans la config.
+#
+# velocity:
+#   vitesse de la flèche
+#
+# consume-arrow:
+#   true = consomme une flèche
+#   false = ne consomme pas de flèche
+#
+# cooldown-ticks:
+#   cooldown entre deux tirs instantanés
+#   20 ticks = 1 seconde
+#
+# Exemple :
+# effects:
+#   BOW_INSTANT_SHOT:
+#     enabled: true
+#     velocity: 3.0
+#     consume-arrow: true
+#     cooldown-ticks: 4
+#
+# ─────────────────────────────────────────────
+#
+# SWORD_FAST_ATTACK
+# Permet à une épée de frapper plus vite.
+#
+# no-damage-ticks:
+#   Plus c'est bas, plus les mobs peuvent être retapés vite.
+#   Vanilla est souvent autour de 20.
+#   4 ou 6 = très rapide.
+#
+# ignore-attack-cooldown:
+#   true = compense le cooldown d'attaque vanilla
+#   false = laisse le cooldown vanilla
+#
+# damage-multiplier:
+#   1.0 = dégâts normaux
+#   1.20 = +20% dégâts
+#
+# Exemple :
+# effects:
+#   SWORD_FAST_ATTACK:
+#     enabled: true
+#     no-damage-ticks: 4
+#     ignore-attack-cooldown: true
+#     damage-multiplier: 1.0
+#
+# ─────────────────────────────────────────────
+#
+# SHOVEL_COMMAND_CHANCE
+# Exécute une commande quand un bloc est cassé avec une chance sur X.
+#
+# chance-one-in:
+#   50 = 1 chance sur 50
+#   20 = 1 chance sur 20
+#
+# Placeholders dans les commandes :
+#   {player} = nom du joueur
+#   {uuid} = UUID du joueur
+#
+# Exemple :
+# effects:
+#   SHOVEL_COMMAND_CHANCE:
+#     enabled: true
+#     chance-one-in: 20
+#     commands:
+#       - "eco give {player} 250"
+#
+# ─────────────────────────────────────────────
+# TREE_FELL
+# Permet à une hache de casser tout l'arbre directement.
+#
+# max-blocks:
+#   Nombre maximum de troncs cassés.
+#
+# worlds:
+#   [] = tous les mondes.
+#
+# logs-whitelist:
+#   [] = tous les troncs.
+#   Sinon mets seulement les troncs autorisés.
+#
+# Exemple :
+# effects:
+#   TREE_FELL:
+#     enabled: true
+#     max-blocks: 128
+#     worlds: []
+#     logs-whitelist:
+#       - OAK_LOG
+#       - SPRUCE_LOG
+#
+# ─────────────────────────────────────────────
+#
+# DROPS_TO_INVENTORY
+# Envoie les drops directement dans l'inventaire du joueur.
+#
+# IMPORTANT :
+# - Si AUTO_SELL est actif sur le même item, DROPS_TO_INVENTORY est ignoré.
+# - Si l'inventaire est plein, les items restants tombent au sol.
+#
+# Exemple :
+# effects:
+#   DROPS_TO_INVENTORY:
+#     enabled: true
+messages:
+  prefix: "&x&0&0&9&9&e&0&lEvolutifs &8» "
+  no-permission: "{prefix}&cTu n'as pas la permission."
+  player-not-found: "{prefix}&cJoueur introuvable."
+  item-not-found: "{prefix}&cItem évolutif introuvable."
+  invalid-level: "{prefix}&cNiveau invalide."
+  invalid-xp: "{prefix}&cLe montant d'XP doit être un nombre entier positif."
+  xp-too-large: "{prefix}&cCe montant est trop élevé pour cet item."
+  must-hold-evolving-item: "{prefix}&cLe joueur {player} doit tenir un item évolutif dans sa main principale."
+  item-xp-disabled: "{prefix}&cLe gain d'XP est désactivé pour cet item dans la configuration."
+  item-toggle-usage: "{prefix}&cUtilisation : /oei <enable|disable> <item>"
+  item-enabled: "{prefix}&aL'item évolutif &f{item} &aest maintenant activé."
+  item-disabled: "{prefix}&cL'item évolutif &f{item} &cest maintenant désactivé. &7Il reste giveable, mais ses pouvoirs et son XP évolutive ne fonctionnent plus."
+  item-already-enabled: "{prefix}&eL'item &f{item} &eest déjà activé."
+  item-already-disabled: "{prefix}&eL'item &f{item} &eest déjà désactivé."
+  add-xp-usage: "{prefix}&cUtilisation : /oei addxp <joueur> <montant>"
+  add-xp-success: "{prefix}&aTu as ajouté &f{amount} XP &aà l'item &f{item} &ade &f{player}&a. &7Niveau {old_level} → {level}, XP : {xp}."
+  add-xp-received: "{prefix}&aTon item &f{item} &aa reçu &f{amount} XP&a. &7Niveau {old_level} → {level}, XP : {xp}."
+  reload: "{prefix}&aConfiguration rechargée."
+  give: "{prefix}&aTu as donné &f{item} &aniveau &f{level} &aà &f{player}&a."
+  received: "{prefix}&aTu as reçu &f{item} &aniveau &f{level}&a."
+  level-up: "{prefix}&eTon item &f{item} &evient de passer niveau &f{level}&e."
+  no-arrow: "{prefix}&cTu n'as pas de flèche."
+
+  # Message envoyé toutes les X secondes seulement si le joueur a vendu quelque chose.
+  auto-sell-summary: "{prefix}&aVente automatique : &f{amount}$ &7pour &f{items} &7item(s) vendu(s) en &f{seconds}s&a."
+
+settings:
+  protection:
+    enabled: false
+    bypass-permission: "oxariaevolutifs.protection.bypass"
+    debug: false
+    worldguard:
+      enabled: true
+      respect-bypass: true
+
+  permissions:
+    reload: "oxariaevolutifs.reload"
+    give: "oxariaevolutifs.give"
+    add-xp: "oxariaevolutifs.addxp"
+    toggle-item: "oxariaevolutifs.toggle"
+
+  auto-save-refresh: true
+
+  disabled-worlds:
+    - "world"
+    - "MORDUKOS"
+    - "END"
+
+  jobs-reborn:
+    enabled: true
+
+    give-money: true
+    give-experience: true
+    give-points: true
+
+    respect-limits: true
+
+    no-vault-money-command: "eco give {player} {money}"
+
+    debug: false
+
+    actionbar:
+      enabled: true
+
+      # Attend que le joueur n'ait plus reçu de récompense depuis ce délai.
+      # Cela regroupe une récolte 3x3 ou un arbre entier dans la même actionbar,
+      # puis remplace proprement l'actionbar native de Jobs Reborn.
+      delay-ticks: 5
+
+      # Placeholders : {money}, {experience}, {points}, {blocks}
+      message: "&aVous recevez: &e{money} $ &7{experience} XP &6{points} points"
+
+      money-decimals: 2
+      experience-decimals: 2
+      points-decimals: 0
+
+      # Conservé uniquement pour ne pas casser les anciennes configs.
+      # La répétition est désormais désactivée dans le code : une seule
+      # actionbar groupée est envoyée après la récolte.
+      repeat:
+        enabled: false
+        duration-ticks: 80
+        interval-ticks: 5
+
+  auto-sell:
+    use-economyshopgui-api: true
+    summary-interval-seconds: 30
+    no-vault-command: "eco give {player} {amount}"
+    # Prix utilisés si EconomyShopGUI ne renvoie pas de prix.
+    fallback-prices:
+    #WHEAT: 2.0
+    #WHEAT_SEEDS: 0.2
+    #CARROT: 2.0
+    #POTATO: 2.0
+    #BEETROOT: 2.0
+    #BEETROOT_SEEDS: 0.2
+    #NETHER_WART: 3.0
+
+    #STONE: 0.5
+    #COBBLESTONE: 0.5
+    #DEEPSLATE: 0.6
+    #COBBLED_DEEPSLATE: 0.6
+    #DIRT: 0.1
+    #SAND: 0.2
+    #GRAVEL: 0.2
+
+    #COAL: 2.0
+    #RAW_IRON: 5.0
+    #RAW_COPPER: 3.0
+    #RAW_GOLD: 7.0
+    #REDSTONE: 2.0
+    #LAPIS_LAZULI: 2.5
+    #DIAMOND: 50.0
+    #EMERALD: 40.0
+    #QUARTZ: 3.0
+
+    #ROTTEN_FLESH: 1.0
+    #BONE: 1.5
+    #STRING: 1.5
+    #GUNPOWDER: 2.0
+    #SPIDER_EYE: 1.5
+    #ENDER_PEARL: 5.0
+    #BLAZE_ROD: 8.0
+    #SLIME_BALL: 3.0
+
+items:
+
+  lava_rod:
+    enabled: true
+    material: FISHING_ROD
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-fish: 1
+      per-block-break: 0
+      per-mob-kill: 0
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fcanne à pêche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fPoissons pêchés: &a{total_xp}/500"
+          - ""
+          - "&fⵏ"
+        enchants:
+          luck_of_the_sea: 3
+          lure: 3
+          mending: 1
+          unbreaking: 3
+
+      2:
+        required-xp: 500
+        name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fcanne à pêche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fPoissons pêchés: &a{total_xp}/1000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          luck_of_the_sea: 4
+          lure: 4
+          mending: 1
+          unbreaking: 4
+
+      3:
+        required-xp: 1000
+        name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fcanne à pêche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fPoissons pêchés: &a{total_xp}/2500"
+          - ""
+          - "&fⵏ"
+        enchants:
+          luck_of_the_sea: 5
+          lure: 4
+          mending: 1
+          unbreaking: 4
+
+      4:
+        required-xp: 2500
+        name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fcanne à pêche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fPoissons pêchés: &a{total_xp}/7500"
+          - ""
+          - "&fⵏ"
+        enchants:
+          luck_of_the_sea: 5
+          lure: 5
+          mending: 1
+          unbreaking: 5
+
+      5:
+        required-xp: 7500
+        name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fcanne à pêche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fPoissons pêchés: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &cPêche dans la lave 2x plus vite"
+          - ""
+          - "&fⵏ"
+        enchants:
+          luck_of_the_sea: 6
+          lure: 6
+          mending: 1
+          unbreaking: 5
+        effects:
+          LAVA_FISHING_SPEED:
+            enabled: true
+            multiplier: 2.0
+
+  hoe_farmer:
+    enabled: true
+    material: DIAMOND_HOE
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-block-break: 1
+      per-fish: 0
+      per-mob-kill: 0
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhoue très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fCultures récoltées: &a{total_xp}/10000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 4
+          mending: 1
+          unbreaking: 4
+
+      2:
+        required-xp: 10000
+        name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhoue très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fCultures récoltées: &a{total_xp}/25000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 5
+          mending: 1
+          unbreaking: 5
+
+      3:
+        required-xp: 25000
+        name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhoue très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fCultures récoltées: &a{total_xp}/100000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 6
+          mending: 1
+          unbreaking: 5
+          fortune: 1
+
+      4:
+        required-xp: 100000
+        name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhoue très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fCultures récoltées: &a{total_xp}/250000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 7
+          mending: 1
+          unbreaking: 5
+          fortune: 2
+
+      5:
+        required-xp: 250000
+        name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhoue très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fCultures récoltées: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &aRécolte 3x3"
+          - "&7Replante automatiquement."
+          - "&7Vend automatiquement avec &a+20%"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 8
+          mending: 1
+          unbreaking: 5
+          fortune: 3
+        effects:
+          HOE_3X3:
+            enabled: true
+            radius: 1
+            replant: true
+
+          AUTO_SELL:
+            enabled: true
+            multiplier: 1.20
+            items-whitelist:
+              - WHEAT
+              - CARROT
+              - POTATO
+              - BEETROOT
+              - NETHER_WART
+              - WHEAT_SEEDS
+              - BEETROOT_SEEDS
+
+  miner_pickaxe:
+    enabled: true
+    material: DIAMOND_PICKAXE
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-block-break: 1
+      per-fish: 0
+      per-mob-kill: 0
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpioche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/10000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 4
+          mending: 1
+          unbreaking: 4
+
+      2:
+        required-xp: 10000
+        name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpioche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/25000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 5
+          mending: 1
+          unbreaking: 5
+
+      3:
+        required-xp: 25000
+        name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpioche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/100000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 6
+          mending: 1
+          silk_touch: 1
+          unbreaking: 5
+
+      4:
+        required-xp: 100000
+        name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpioche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/250000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 7
+          mending: 1
+          silk_touch: 1
+          unbreaking: 5
+
+      5:
+        required-xp: 250000
+        name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpioche très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &aMinage 3x3"
+          - "&7Vend automatiquement la pierre avec &a+10%"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 8
+          mending: 1
+          silk_touch: 1
+          unbreaking: 5
+        effects:
+          PICKAXE_3X3:
+            enabled: true
+            radius: 1
+            only-same-type: false
+            worlds: []
+            blocks-whitelist:
+              - STONE
+              - COBBLESTONE
+              - DEEPSLATE
+              - COBBLED_DEEPSLATE
+              - COAL_ORE
+              - DEEPSLATE_COAL_ORE
+              - IRON_ORE
+              - DEEPSLATE_IRON_ORE
+              - COPPER_ORE
+              - DEEPSLATE_COPPER_ORE
+              - GOLD_ORE
+              - DEEPSLATE_GOLD_ORE
+              - REDSTONE_ORE
+              - DEEPSLATE_REDSTONE_ORE
+              - LAPIS_ORE
+              - DEEPSLATE_LAPIS_ORE
+              - DIAMOND_ORE
+              - DEEPSLATE_DIAMOND_ORE
+              - EMERALD_ORE
+              - DEEPSLATE_EMERALD_ORE
+              - NETHER_QUARTZ_ORE
+              - NETHER_GOLD_ORE
+
+          AUTO_SELL:
+            enabled: true
+            multiplier: 1.10
+            items-whitelist:
+              - COBBLESTONE
+              - STONE
+              - DEEPSLATE
+              - COBBLED_DEEPSLATE
+              - COAL
+              - RAW_IRON
+              - RAW_COPPER
+              - RAW_GOLD
+              - REDSTONE
+              - LAPIS_LAZULI
+              - DIAMOND
+              - EMERALD
+              - QUARTZ
+            items-blacklist:
+              - DIRT
+              - GRAVEL
+              - SAND
+
+  instant_bow:
+    enabled: true
+    material: BOW
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-block-break: 0
+      per-fish: 0
+      per-mob-kill: 1
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Un &farc très spécial &7fabriqué"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fFlèches tirées: &a{total_xp}/500"
+          - ""
+          - "&fⵏ"
+        enchants:
+          flame: 2
+          power: 4
+          unbreaking: 4
+
+      2:
+        required-xp: 500
+        name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Un &farc très spécial &7fabriqué"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fFlèches tirées: &a{total_xp}/1000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          flame: 2
+          power: 5
+          unbreaking: 5
+
+      3:
+        required-xp: 1000
+        name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Un &farc très spécial &7fabriqué"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fFlèches tirées: &a{total_xp}/2500"
+          - ""
+          - "&fⵏ"
+        enchants:
+          flame: 2
+          power: 6
+          unbreaking: 5
+          punch: 1
+
+      4:
+        required-xp: 2500
+        name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Un &farc très spécial &7fabriqué"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fFlèches tirées: &a{total_xp}/7500"
+          - ""
+          - "&fⵏ"
+        enchants:
+          flame: 3
+          power: 6
+          unbreaking: 5
+          punch: 2
+
+      5:
+        required-xp: 7500
+        name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Un &farc très spécial &7fabriqué"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fFlèches tirées: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &aTir instantané"
+          - "&7Dégâts : &fvanilla + enchantements"
+          - ""
+          - "&fⵏ"
+        enchants:
+          flame: 3
+          power: 7
+          unbreaking: 5
+          punch: 3
+        effects:
+          BOW_INSTANT_SHOT:
+            enabled: true
+            velocity: 3.0
+            consume-arrow: true
+            cooldown-ticks: 4
+
+  fast_sword:
+    enabled: true
+    material: DIAMOND_SWORD
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-block-break: 0
+      per-fish: 0
+      per-mob-kill: 1
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fépée très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fMonstres tués: &a{total_xp}/10000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          fire_aspect: 1
+          sharpness: 4
+          unbreaking: 4
+
+      2:
+        required-xp: 10000
+        name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fépée très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fMonstres tués: &a{total_xp}/25000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          bane_of_arthropods: 4
+          fire_aspect: 2
+          looting: 2
+          sharpness: 5
+          smite: 4
+          unbreaking: 4
+
+      3:
+        required-xp: 25000
+        name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fépée très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fMonstres tués: &a{total_xp}/100000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          bane_of_arthropods: 5
+          fire_aspect: 2
+          looting: 3
+          sharpness: 5
+          smite: 5
+          unbreaking: 5
+
+      4:
+        required-xp: 100000
+        name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fépée très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fMonstres tués: &a{total_xp}/250000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          bane_of_arthropods: 5
+          fire_aspect: 2
+          looting: 4
+          sharpness: 6
+          smite: 5
+          sweeping_edge: 4
+          unbreaking: 5
+
+      5:
+        required-xp: 250000
+        name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fépée très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fMonstres tués: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &aFrappe rapide"
+          - "&7Vend automatiquement les loots avec &a+10%"
+          - ""
+          - "&fⵏ"
+        enchants:
+          bane_of_arthropods: 5
+          fire_aspect: 3
+          looting: 4
+          sharpness: 7
+          smite: 5
+          sweeping_edge: 4
+          unbreaking: 6
+        effects:
+          SWORD_FAST_ATTACK:
+            enabled: true
+            no-damage-ticks: 4
+            ignore-attack-cooldown: true
+            damage-multiplier: 1.0
+
+          AUTO_SELL:
+            enabled: true
+            multiplier: 1.10
+            items-whitelist:
+              - ROTTEN_FLESH
+              - BONE
+              - STRING
+              - GUNPOWDER
+              - SPIDER_EYE
+              - ENDER_PEARL
+              - BLAZE_ROD
+              - SLIME_BALL
+              - COOKED_BEEF
+              - LEATHER
+              - ARROW
+              - COOKED_PORKCHOP
+              - COOKED_MUTTON
+              - COOKED_RABBIT
+              - COOKED_CHICKEN
+              - GLASS_BOTTLE
+              - SUGAR
+              - FEATHER
+              - GHAST_TEAR
+              - MAGMA_CREAM
+              - DIAMOND
+              - EMERALD
+              - GOLD_INGOT
+              - RABBIT_FOOT
+              - RABBIT_HIDE
+              - INK_SAC
+              - GLOW_INK_SAC
+              - EGG
+              - PRISMARINE_SHARD
+              - PRISMARINE_CRYSTALS
+              - WHITE_WOOL
+              - BLACK_WOOL
+              - RED_WOOL
+              - GRAY_WOOL
+              - LIGHT_BLUE_WOOL
+              - CYAN_WOOL
+              - BLUE_WOOL
+              - LIGHT_GRAY_WOOL
+              - BROWN_WOOL
+              - YELLOW_WOOL
+              - LIME_WOOL
+              - PINK_WOOL
+              - MAGENTA_WOOL
+              - PURPLE_WOOL
+              - GREEN_WOOL
+              - ORANGE_WOOL
+              - IRON_INGOT
+              - REDSTONE
+              - POTATO
+              - BAKED_POTATO
+              - CARROT
+              - POPPY
+            items-blacklist: []
+
+  command_shovel:
+    enabled: true
+    material: DIAMOND_SHOVEL
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-block-break: 1
+      per-fish: 0
+      per-mob-kill: 0
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lPelle évolutive &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpelle très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/10000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 4
+          mending: 1
+          unbreaking: 4
+
+      2:
+        required-xp: 10000
+        name: "&x&e&7&5&3&5&3&lPelle évolutive &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpelle très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/25000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 5
+          mending: 1
+          unbreaking: 5
+
+      3:
+        required-xp: 25000
+        name: "&x&e&7&5&3&5&3&lPelle évolutive &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpelle très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/100000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 6
+          mending: 1
+          unbreaking: 5
+
+      4:
+        required-xp: 100000
+        name: "&x&e&7&5&3&5&3&lPelle évolutive &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpelle très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}/250000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 7
+          mending: 1
+          unbreaking: 5
+
+      5:
+        required-xp: 250000
+        name: "&x&e&7&5&3&5&3&lPelle évolutive &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fpelle très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBlocs cassés: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &aGagne 1 crédit"
+          - "&7Chance : &f1/&f1000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 8
+          mending: 1
+          unbreaking: 5
+        effects:
+          SHOVEL_COMMAND_CHANCE:
+            enabled: true
+            chance-one-in: 1000
+            commands:
+              - "p give {player} 1"
+
+  lumber_axe:
+    enabled: true
+    material: DIAMOND_AXE
+    max-level: 5
+
+    xp:
+      enabled: true
+      per-block-break: 1
+      per-fish: 0
+      per-mob-kill: 0
+
+    levels:
+      1:
+        required-xp: 0
+        name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau I)"
+        custom-model-data: 10002
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhache très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBûches coupées: &a{total_xp}/10000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 4
+          mending: 1
+          unbreaking: 4
+
+      2:
+        required-xp: 10000
+        name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau II)"
+        custom-model-data: 10001
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhache très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBûches coupées: &a{total_xp}/25000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 5
+          mending: 1
+          unbreaking: 5
+
+      3:
+        required-xp: 25000
+        name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau III)"
+        custom-model-data: 10004
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhache très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBûches coupées: &a{total_xp}/100000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 6
+          mending: 1
+          unbreaking: 5
+
+      4:
+        required-xp: 100000
+        name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau IV)"
+        custom-model-data: 10003
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhache très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBûches coupées: &a{total_xp}/250000"
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 7
+          mending: 1
+          unbreaking: 5
+
+      5:
+        required-xp: 250000
+        name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau V)"
+        custom-model-data: 10005
+        unbreakable: true
+        lore:
+          - ""
+          - "&7Une &fhache très spéciale &7fabriquée"
+          - "&7par un &fvieil ouvrier"
+          - ""
+          - "&fBûches coupées: &a{total_xp}"
+          - ""
+          - "&7Pouvoir spécial : &aAbattage d'arbre"
+          - "&7Envoie les drops dans ton inventaire."
+          - ""
+          - "&fⵏ"
+        enchants:
+          efficiency: 8
+          mending: 1
+          unbreaking: 5
+        effects:
+          TREE_FELL:
+            enabled: true
+            max-blocks: 128
+            blocks-per-tick: 2
+            worlds: []
+            logs-whitelist: []
+
+          DROPS_TO_INVENTORY:
+            enabled: true

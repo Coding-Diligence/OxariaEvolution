@@ -1,0 +1,695 @@
+# ─────────────────────────────────────────────
+# OxariaFishing
+# Plugin de pêche custom pour Paper 1.21.11
+# ─────────────────────────────────────────────
+
+settings:
+  permissions:
+    reload: "oxariafishing.reload"
+
+  # Si true, le poisson vanilla est supprimé et remplacé par tes rewards.
+  water:
+    replace-vanilla-loot: false
+    remove-vanilla-exp: true
+
+  lava-fishing:
+    enabled: true
+
+    # Maintient le bouchon au-dessus de la lave, comme sur l'eau.
+    keep-bobber-above-lava: true
+    bobber-height-offset: 0.08
+
+    # Temps avant qu'une prise soit prête dans la lave.
+    bite-time-min-seconds: 5
+    bite-time-max-seconds: 14
+    minimum-bite-time-seconds: 1
+
+    # Si true, il faut que le bouchon soit dans un bloc de lave source.
+    # Si false, n'importe quelle lave fonctionne.
+    require-source-block: false
+
+    # Effets quand une prise lave est prête.
+    bite-sound:
+      enabled: true
+      sound: "ENTITY_FISHING_BOBBER_SPLASH"
+      volume: 1.0
+      pitch: 1.0
+
+    bite-particle:
+      enabled: true
+      particle: "LAVA"
+      amount: 12
+      offset-x: 0.25
+      offset-y: 0.15
+      offset-z: 0.25
+      speed: 0.02
+
+messages:
+  prefix: "&x&0&0&9&9&e&0&lOxaria &f◾ "
+
+  no-permission: "{prefix}Tu n'as pas la permission."
+  reload: "{prefix}Configuration rechargée avec succès."
+
+  no-reward: "{prefix}Tu n'as rien pêché cette fois."
+  lava-too-early: "{prefix}Tu as remonté &x&0&0&d&d&e&ctrop tôt &f!"
+  lava-bite-ready: "{prefix}Quelque chose mord dans la &x&0&0&d&d&e&clave &f! Remonte &x&0&0&d&d&e&cmaintenant &f!"
+
+  reward-water: "{prefix}Tu as pêché : &x&0&0&d&d&e&c{reward_display}&f."
+  reward-lava: "{prefix}Tu as pêché dans la &x&0&0&d&d&e&clave &f: &x&0&0&d&d&e&c{reward_display}&f."
+
+  reward-broadcast: "{prefix}&x&0&0&d&d&e&c{player} &fvient de pêcher &x&0&0&d&d&e&c{reward_display}&f."
+
+  pet-double-oxariafishing: "&x&0&0&d&d&e&cPets &8» &fVotre pet a doublé votre récompense de pêche !"
+
+# - Si worlds est vide, le reward fonctionne dans tous les mondes.
+# - world-chances permet de donner une chance différente par monde.
+#
+# fishing-type:
+#   WATER = pêche normale
+#   LAVA = pêche dans la lave seulement
+#   BOTH = eau + lave
+
+rewards:
+  morue:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Morue d'Atlantique"
+
+    fishing-type: "LAVA"
+    chance: 50.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:atlantic_cod 1 silent"
+      - "point give {player} 50"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu une &x&a&3&f&3&0&1Morue d'Atlantique"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 50
+  fletan:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Flétan de l'Atlantique"
+
+    fishing-type: "LAVA"
+    chance: 25.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:atlantic_halibut 1 silent"
+      - "point give {player} 50"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&a&3&f&3&0&1Flétan de l'Atlantique"
+
+    broadcast:
+      enabled: false
+      text: ""
+
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 50
+  bayad:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Bayad"
+
+    fishing-type: "WATER"
+    chance: 10.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:bayad 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&a&3&f&3&0&1Bayad"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 125
+  blackfish:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Méjina"
+
+    fishing-type: "WATER"
+    chance: 10.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:blackfish 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&a&3&f&3&0&1Méjina"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 125
+  carpe:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Carpe"
+
+    fishing-type: "WATER"
+    chance: 10.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:carp 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu une &x&a&3&f&3&0&1Carpe"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 125
+  gar:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Gar"
+
+    fishing-type: "LAVA"
+    chance: 5.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:gar 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&a&3&f&3&0&1Gar"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 125
+  meduse:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Méduse"
+
+    fishing-type: "LAVA"
+    chance: 5.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:jellyfish 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu une &x&a&3&f&3&0&1Méduse"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 125
+  leech:
+    enabled: true
+    display-name: "&x&a&3&f&3&0&1Sangsue"
+
+    fishing-type: "BOTH"
+    chance: 5.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:leech 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu une &x&a&3&f&3&0&1Sangsue"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 33.75
+      money: 3.27
+      points: 125
+  crapet:
+    enabled: true
+    display-name: "&x&5&5&b&e&f&fCrapet arlequin"
+
+    fishing-type: "WATER"
+    chance: 4.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:bluegill 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&5&5&b&e&f&fCrapet arlequin"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 84.85
+      money: 8.21
+      points: 125
+  boulti:
+    enabled: true
+    display-name: "&x&5&5&b&e&f&fBoulti"
+
+    fishing-type: "WATER"
+    chance: 4.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:boulti 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&5&5&b&e&f&fBoulti"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 84.85
+      money: 8.21
+      points: 125
+  piranha:
+    enabled: true
+    display-name: "&x&5&5&b&e&f&fPiranha"
+
+    fishing-type: "LAVA"
+    chance: 5.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:piranha 1 silent"
+      - "point give {player} 125"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&5&5&b&e&f&fPiranha"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 84.85
+      money: 8.21
+      points: 125
+  synodontis:
+    enabled: true
+    display-name: "&x&5&5&b&e&f&fSynodontis"
+
+    fishing-type: "WATER"
+    chance: 4.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:synodontis 1 silent"
+      - "point give {player} 250"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&5&5&b&e&f&fSynodontis"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 84.85
+      money: 8.21
+      points: 250
+  thon:
+    enabled: true
+    display-name: "&x&5&5&b&e&f&fThon"
+
+    fishing-type: "WATER"
+    chance: 4.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:tuna 1 silent"
+      - "point give {player} 250"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&5&5&b&e&f&fThon"
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 84.85
+      money: 8.21
+      points: 250
+  arapaima:
+    enabled: true
+    display-name: "&x&5&5&b&e&f&fArapaïma"
+
+    fishing-type: "LAVA"
+    chance: 2.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:arapaima 1 silent"
+      - "point give {player} 250"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&5&5&b&e&f&fArapaïma"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 84.85
+      money: 8.21
+      points: 250
+  poissonchat:
+    enabled: true
+    display-name: "&x&7&1&2&f&8&ePoisson-Chat"
+
+    fishing-type: "LAVA"
+    chance: 1.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:catfish 1 silent"
+      - "point give {player} 500"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&7&1&2&f&8&ePoisson-Chat"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 212.12
+      money: 20.53
+      points: 500
+  poissonrouge:
+    enabled: true
+    display-name: "&x&7&1&2&f&8&ePoisson rouge"
+
+    fishing-type: "WATER"
+    chance: 1.0
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:goldfish 1 silent"
+      - "point give {player} 500"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&7&1&2&f&8&ePoisson rouge"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 212.12
+      money: 20.53
+      points: 500
+  truite:
+    enabled: true
+    display-name: "&x&7&1&2&f&8&eTruite arc-en-ciel"
+
+    fishing-type: "BOTH"
+    chance: 0.8
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:rainbow_trout 1 silent"
+      - "point give {player} 500"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu une &x&7&1&2&f&8&eTruite arc-en-ciel"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 212.12
+      money: 20.53
+      points: 500
+  maskinonge:
+    enabled: true
+    display-name: "&x&7&1&2&f&8&eMaskinongé"
+
+    fishing-type: "BOTH"
+    chance: 0.7
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:muskellunge 1 silent"
+      - "point give {player} 1000"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&7&1&2&f&8&eMaskinongé"
+
+    broadcast:
+      enabled: false
+      text: ""
+    jobs:
+      enabled: true
+      xp: 212.12
+      money: 20.53
+      points: 1000
+  merou:
+    enabled: true
+    display-name: "&x&f&a&d&0&2&dMérou rouge"
+
+    fishing-type: "LAVA"
+    chance: 0.2
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:red_grouper 1 silent"
+      - "point give {player} 5000"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&f&a&d&0&2&dMérou rouge"
+
+    broadcast:
+      enabled: true
+      text: "{prefix}&c{player} &7vient de pêcher un &x&f&a&d&0&2&dMérou rouge"
+    jobs:
+      enabled: true
+      xp: 1446.24
+      money: 139.96
+      points: 5000
+  tortue:
+    enabled: true
+    display-name: "&x&f&a&d&0&2&dTortue étoilée"
+
+    fishing-type: "LAVA"
+    chance: 0.2
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:starshell_turtle 1 silent"
+      - "point give {player} 5000"
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu une &x&f&a&d&0&2&dTortue étoilée"
+
+    broadcast:
+      enabled: true
+      text: "{prefix}&c{player} &7vient de pêcher une &x&f&a&d&0&2&dTortue étoilée"
+    jobs:
+      enabled: true
+      xp: 1446.24
+      money: 139.96
+      points: 5000
+  tambaqui:
+    enabled: true
+    display-name: "&x&f&a&d&0&2&dTambaqui"
+
+    fishing-type: "BOTH"
+    chance: 0.1
+
+    worlds: []
+
+    world-chances:
+
+    permission: ""
+
+    command-source: "CONSOLE"
+    commands:
+      - "iagive {player} fish:tambaqui 1 silent"
+      - "point give {player} 5000"
+
+
+    message:
+      enabled: true
+      text: "{prefix}&aTu as obtenu un &x&f&a&d&0&2&dTambaqui"
+
+    broadcast:
+      enabled: true
+      text: "{prefix}&c{player} &7vient de pêcher un &x&f&a&d&0&2&dTambaqui"
+
+    jobs:
+      enabled: true
+      xp: 1446.24
+      money: 139.96
+      points: 5000

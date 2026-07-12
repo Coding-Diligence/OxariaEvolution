@@ -35,14 +35,18 @@ public class SellManager {
     private final OxariaEvolutifs plugin;
 
     private final Map<UUID, PendingSell> pendingSells = new HashMap<>();
+    private final Map<UUID, List<PendingSellRequest>> pendingSellRequests = new HashMap<>();
     private final Map<Class<?>, SellPriceAccessors> accessorCache = new HashMap<>();
     private final Map<Material, Double> fallbackPrices = new EnumMap<>(Material.class);
 
     private BukkitTask summaryTask;
+    private BukkitTask processingTask;
 
     private boolean economyShopGuiApiEnabled;
     private boolean economyShopGuiBridgeAvailable;
     private boolean bridgeFailureLogged;
+    private boolean batchedProcessingEnabled;
+    private int batchIntervalTicks;
 
     private Method getSellPriceMethod;
     private Class<?> economyTypeClass;
@@ -54,17 +58,32 @@ public class SellManager {
     }
 
     public void reload() {
+        flushPendingRequests();
         stopSummaryTask();
+        stopProcessingTask();
         loadFallbackPrices();
         initializeEconomyShopGuiBridge();
+        loadBatchSettings();
+        startProcessingTask();
         startSummaryTask();
     }
 
     public void shutdown() {
+        flushPendingRequests();
         flushAll();
+        stopProcessingTask();
         stopSummaryTask();
+        pendingSellRequests.clear();
         pendingSells.clear();
         accessorCache.clear();
+    }
+
+    private void loadBatchSettings() {
+        batchIntervalTicks = Math.max(
+                1,
+                plugin.getConfig().getInt("settings.auto-sell.batch-interval-ticks", 20)
+        );
+        batchedProcessingEnabled = batchIntervalTicks > 1;
     }
 
     private void loadFallbackPrices() {
@@ -169,10 +188,74 @@ public class SellManager {
         summaryTask = Bukkit.getScheduler().runTaskTimer(plugin, this::flushAll, ticks, ticks);
     }
 
+    private void startProcessingTask() {
+        if (!batchedProcessingEnabled) {
+            return;
+        }
+
+        processingTask = Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                this::flushPendingRequests,
+                batchIntervalTicks,
+                batchIntervalTicks
+        );
+    }
+
     private void stopSummaryTask() {
         if (summaryTask != null) {
             summaryTask.cancel();
             summaryTask = null;
+        }
+    }
+
+    private void stopProcessingTask() {
+        if (processingTask != null) {
+            processingTask.cancel();
+            processingTask = null;
+        }
+    }
+
+    private void flushPendingRequests() {
+        if (pendingSellRequests.isEmpty()) {
+            return;
+        }
+
+        Iterator<Map.Entry<UUID, List<PendingSellRequest>>> iterator = pendingSellRequests.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, List<PendingSellRequest>> entry = iterator.next();
+            List<PendingSellRequest> requests = entry.getValue();
+
+            if (requests == null || requests.isEmpty()) {
+                iterator.remove();
+                continue;
+            }
+
+            Player player = Bukkit.getPlayer(entry.getKey());
+
+            if (player == null || !player.isOnline()) {
+                continue;
+            }
+
+            List<ItemStack> unsoldItems = new ArrayList<>();
+
+            for (PendingSellRequest request : requests) {
+                SellResult result = sellCompactedItems(
+                        player,
+                        request.compactedDrops,
+                        request.multiplier,
+                        request.whitelist,
+                        request.blacklist
+                );
+
+                unsoldItems.addAll(result.getUnsoldItems());
+            }
+
+            if (!unsoldItems.isEmpty()) {
+                dropUnsoldItems(player.getLocation(), unsoldItems);
+            }
+
+            iterator.remove();
         }
     }
 
@@ -220,18 +303,60 @@ public class SellManager {
         double multiplier = Math.max(0.0, autoSellEffect.getDouble("multiplier", 1.0));
         Set<Material> whitelist = parseMaterials(autoSellEffect.getStringList("items-whitelist"));
         Set<Material> blacklist = parseMaterials(autoSellEffect.getStringList("items-blacklist"));
+        List<ItemStack> compactedDrops = compactItems(drops);
 
-        return sellCompactedItems(player, compactItems(drops), multiplier, whitelist, blacklist);
+        if (batchedProcessingEnabled) {
+            queueSellRequest(player, compactedDrops, multiplier, whitelist, blacklist);
+            return SellResult.queued(compactedDrops);
+        }
+
+        return sellCompactedItems(player, compactedDrops, multiplier, whitelist, blacklist);
     }
 
     public SellResult sellItems(Player player, Collection<ItemStack> drops, double multiplier) {
+        List<ItemStack> compactedDrops = compactItems(drops);
+
+        if (batchedProcessingEnabled) {
+            queueSellRequest(player, compactedDrops, Math.max(0.0, multiplier), Set.of(), Set.of());
+            return SellResult.queued(compactedDrops);
+        }
+
         return sellCompactedItems(
                 player,
-                compactItems(drops),
+                compactedDrops,
                 Math.max(0.0, multiplier),
                 Set.of(),
                 Set.of()
         );
+    }
+
+    private void queueSellRequest(Player player,
+                                  List<ItemStack> compactedDrops,
+                                  double multiplier,
+                                  Set<Material> whitelist,
+                                  Set<Material> blacklist) {
+        if (player == null || compactedDrops.isEmpty() || multiplier <= 0.0) {
+            return;
+        }
+
+        List<ItemStack> clonedDrops = new ArrayList<>(compactedDrops.size());
+
+        for (ItemStack drop : compactedDrops) {
+            if (drop != null && drop.getType() != Material.AIR && drop.getAmount() > 0) {
+                clonedDrops.add(drop.clone());
+            }
+        }
+
+        if (clonedDrops.isEmpty()) {
+            return;
+        }
+
+        List<PendingSellRequest> requests = pendingSellRequests.computeIfAbsent(
+                player.getUniqueId(),
+                ignored -> new ArrayList<>()
+        );
+
+        requests.add(new PendingSellRequest(clonedDrops, multiplier, whitelist, blacklist));
     }
 
     private SellResult sellCompactedItems(Player player,
@@ -526,6 +651,23 @@ public class SellManager {
         private int items;
     }
 
+    private static class PendingSellRequest {
+        private final List<ItemStack> compactedDrops;
+        private final double multiplier;
+        private final Set<Material> whitelist;
+        private final Set<Material> blacklist;
+
+        private PendingSellRequest(List<ItemStack> compactedDrops,
+                                   double multiplier,
+                                   Set<Material> whitelist,
+                                   Set<Material> blacklist) {
+            this.compactedDrops = compactedDrops;
+            this.multiplier = multiplier;
+            this.whitelist = whitelist;
+            this.blacklist = blacklist;
+        }
+    }
+
     public static class SellResult {
         private final double amount;
         private final int soldItems;
@@ -551,8 +693,22 @@ public class SellManager {
             return new SellResult(0.0, 0, unsold);
         }
 
+        public static SellResult queued(Collection<ItemStack> drops) {
+            int queuedItems = 0;
+
+            if (drops != null) {
+                for (ItemStack item : drops) {
+                    if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
+                        queuedItems += item.getAmount();
+                    }
+                }
+            }
+
+            return new SellResult(0.0, queuedItems, new ArrayList<>());
+        }
+
         public boolean hasSoldItems() {
-            return amount > 0.0 && soldItems > 0;
+            return soldItems > 0;
         }
 
         public double getAmount() {

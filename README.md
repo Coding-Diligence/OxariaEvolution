@@ -1,9 +1,9 @@
 # OxariaEvo
 
-Plugin Minecraft Paper/Spigot pour des items évolutifs personnalisés.
+Plugin Minecraft Paper/Spigot pour des items ï¿½volutifs personnalisï¿½s.
 
 ## Informations
-- Version du projet : 1.1.3
+- Version du projet : 1.1.4
 - Cible Minecraft : 1.21.11
 - Mainteneur : CodingDiligence
 

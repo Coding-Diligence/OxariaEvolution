@@ -327,7 +327,8 @@ public class JobsRebornManager {
             if (currentNormalized.equals(wanted)
                     || currentNormalized.contains(wanted)
                     || wanted.contains(currentNormalized)
-                    || (wanted.contains("mine") && currentNormalized.contains("mine"))) {
+                    || (wanted.contains("mine") && currentNormalized.contains("mine"))
+                    || areJobNamesEquivalent(wanted, currentNormalized)) {
                 return Math.max(0, progression.getLevel());
             }
         }
@@ -458,6 +459,57 @@ public class JobsRebornManager {
         }
 
         return names;
+    }
+
+    private boolean areJobNamesEquivalent(String wanted, String current) {
+        if (wanted == null || current == null || wanted.isBlank() || current.isBlank()) {
+            return false;
+        }
+
+        return (isFarmingJobName(wanted) && isFarmingJobName(current))
+                || (isHunterJobName(wanted) && isHunterJobName(current))
+            || (isMiningJobName(wanted) && isMiningJobName(current))
+            || (isWoodcuttingJobName(wanted) && isWoodcuttingJobName(current));
+    }
+
+    private boolean isFarmingJobName(String value) {
+        return containsAny(value, "farm", "farmer", "fermier", "agri", "cult", "crop", "recolte", "récolte");
+    }
+
+    private boolean isHunterJobName(String value) {
+        return containsAny(value, "hunt", "hunter", "chasseur", "chasse", "slayer");
+    }
+
+    private boolean isMiningJobName(String value) {
+        return containsAny(value, "mine", "miner", "mineur");
+    }
+
+    private boolean isWoodcuttingJobName(String value) {
+        return containsAny(
+                value,
+                "bucheron",
+                "bûcheron",
+                "wood",
+                "woodcut",
+                "woodcutter",
+                "lumber",
+                "lumberjack",
+                "forest"
+        );
+    }
+
+    private boolean containsAny(String value, String... needles) {
+        if (value == null || value.isBlank() || needles == null || needles.length == 0) {
+            return false;
+        }
+
+        for (String needle : needles) {
+            if (needle != null && !needle.isBlank() && value.contains(needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private String normalize(String text) {

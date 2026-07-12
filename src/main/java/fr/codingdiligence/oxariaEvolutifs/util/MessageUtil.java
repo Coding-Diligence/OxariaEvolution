@@ -25,7 +25,7 @@ public final class MessageUtil {
             return;
         }
 
-        sender.sendMessage(color(message));
+        sender.sendMessage(component(message));
     }
 
     public static void send(Player player, String message) {
@@ -33,7 +33,7 @@ public final class MessageUtil {
             return;
         }
 
-        player.sendMessage(color(message));
+        player.sendMessage(component(message));
     }
 
     public static void sendActionBar(Player player, String message) {

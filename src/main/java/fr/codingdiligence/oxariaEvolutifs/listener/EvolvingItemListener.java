@@ -1,6 +1,7 @@
 package fr.codingdiligence.oxariaEvolutifs.listener;
 
 import fr.codingdiligence.oxariaEvolutifs.OxariaEvolutifs;
+import fr.codingdiligence.oxariaEvolutifs.gui.AutoSellToggleGui;
 import fr.codingdiligence.oxariaEvolutifs.event.EvolvingToolMultiBreakEvent;
 import fr.codingdiligence.oxariaEvolutifs.gui.EvolutionConfirmationGui;
 import fr.codingdiligence.oxariaEvolutifs.manager.EvolvingItemManager;
@@ -31,6 +32,9 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.enchantment.PrepareItemEnchantEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerFishEvent;
@@ -39,6 +43,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.*;
@@ -115,40 +120,54 @@ public class EvolvingItemListener implements Listener {
             return;
         }
 
-        if (isHoe(tool) && manager.isEffectEnabled(tool, "HOE_3X3") && isCropBlock(block)) {
-            // On annule même si la culture centrale n'est pas mûre : les cultures
-            // mûres voisines doivent tout de même être récoltées et la centrale
-            // reste intacte.
-            event.setCancelled(true);
+        if (isHoe(tool) && isCropBlock(block)) {
+            ItemStack currentHoe = getCurrentTool(player, tool);
+            int hoeLevel = getHoeLevel(currentHoe);
 
-            ConfigurationSection effect = manager.getEffectSection(tool, "HOE_3X3");
-            boolean replant = effect == null || effect.getBoolean("replant", true);
-            List<CropBlockData> crops = collectHoeCropBlocksInstant(tool, block);
-            List<BlockBreakTarget> targets = new ArrayList<>(crops.size());
+            if (hoeLevel >= 2) {
+                event.setCancelled(true);
 
-            for (CropBlockData crop : crops) {
-                targets.add(new BlockBreakTarget(crop.block, replant, crop.replantType));
-            }
+                boolean replant = canHoeReplant(currentHoe);
+                boolean multiBreak = canHoeUse3x3(hoeLevel);
 
-            BreakBatch batch = processBlockTargets(player, tool, targets);
+                if (multiBreak) {
+                    List<CropBlockData> crops = collectHoeCropBlocksInstant(tool, block);
+                    List<BlockBreakTarget> targets = new ArrayList<>(crops.size());
 
-            if (isJobsDebugEnabled()) {
-                plugin.getLogger().info("[HOE_3X3] " + batch.brokenCount + " culture(s) récoltée(s) autour de "
-                        + block.getX() + " " + block.getY() + " " + block.getZ()
-                        + " dans le monde " + block.getWorld().getName());
-            }
+                    for (CropBlockData crop : crops) {
+                        boolean cropReplant = shouldReplantCropType(crop.replantType, replant);
+                        targets.add(new BlockBreakTarget(crop.block, cropReplant, cropReplant ? crop.replantType : null));
+                    }
 
-            if (batch.brokenCount > 0) {
-                EvolvingToolMultiBreakEvent multiEvent = new EvolvingToolMultiBreakEvent(
+                    BreakBatch batch = processBlockTargets(player, currentHoe, targets);
+
+                    if (isJobsDebugEnabled()) {
+                        plugin.getLogger().info("[HOE_3X3] " + batch.brokenCount + " culture(s) récoltée(s) autour de "
+                                + block.getX() + " " + block.getY() + " " + block.getZ()
+                                + " dans le monde " + block.getWorld().getName());
+                    }
+
+                    if (batch.brokenCount > 0) {
+                        EvolvingToolMultiBreakEvent multiEvent = new EvolvingToolMultiBreakEvent(
+                                player,
+                                currentHoe,
+                                List.copyOf(batch.brokenBlocks),
+                                Map.copyOf(batch.brokenMaterials)
+                        );
+                        Bukkit.getPluginManager().callEvent(multiEvent);
+                    }
+
+                    return;
+                }
+
+                boolean cropReplant = shouldReplantCropType(block.getType(), replant);
+                processBlockTargets(
                         player,
-                        tool,
-                        List.copyOf(batch.brokenBlocks),
-                        Map.copyOf(batch.brokenMaterials)
+                    currentHoe,
+                        List.of(new BlockBreakTarget(block, cropReplant, cropReplant ? block.getType() : null))
                 );
-                Bukkit.getPluginManager().callEvent(multiEvent);
+                return;
             }
-
-            return;
         }
 
         if (manager.isEffectEnabled(tool, "PICKAXE_3X3") && canUsePickaxe3x3(player, tool, block)) {
@@ -377,6 +396,7 @@ public class EvolvingItemListener implements Listener {
         }
 
         String id = plugin.getItemManager().getItemId(rod);
+        plugin.getItemManager().recordFishCatch(rod);
 
         plugin.getItemManager().addXp(
                 player,
@@ -404,7 +424,7 @@ public class EvolvingItemListener implements Listener {
     }
 
     private boolean shouldManageDrops(ItemStack tool) {
-        if (plugin.getItemManager().isEffectEnabled(tool, "AUTO_SELL")) {
+        if (plugin.getItemManager().isAutoSellEnabled(tool)) {
             return true;
         }
 
@@ -416,11 +436,16 @@ public class EvolvingItemListener implements Listener {
             return;
         }
 
-        if (plugin.getItemManager().isEffectEnabled(tool, "AUTO_SELL")) {
+        if (plugin.getItemManager().isAutoSellEnabled(tool)) {
             ConfigurationSection autoSell = plugin.getItemManager().getEffectSection(tool, "AUTO_SELL");
             SellManager.SellResult result = plugin.getSellManager().sellItems(player, drops, autoSell);
 
             plugin.getSellManager().dropUnsoldItems(location, result.getUnsoldItems());
+            return;
+        }
+
+        if (isHoe(tool) && getHoeLevel(tool) >= 3) {
+            giveDropsToInventory(player, location, drops);
             return;
         }
 
@@ -443,7 +468,7 @@ public class EvolvingItemListener implements Listener {
     }
 
     private boolean isDropsToInventoryEnabled(ItemStack tool) {
-        if (plugin.getItemManager().isEffectEnabled(tool, "AUTO_SELL")) {
+        if (plugin.getItemManager().isAutoSellEnabled(tool)) {
             return false;
         }
 
@@ -497,11 +522,13 @@ public class EvolvingItemListener implements Listener {
 
         return crops;
     }
+
     private boolean isCropBlock(Block block) {
         Material type = block.getType();
 
         return switch (type) {
-            case WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART -> true;
+            case WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART,
+                    MELON, PUMPKIN, COCOA, SWEET_BERRY_BUSH -> true;
             default -> false;
         };
     }
@@ -741,16 +768,55 @@ public class EvolvingItemListener implements Listener {
     }
 
     private boolean isMatureCrop(Block block) {
-        if (!(block.getBlockData() instanceof Ageable ageable)) {
+        if (block == null) {
             return false;
         }
 
         Material type = block.getType();
 
         return switch (type) {
-            case WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART -> ageable.getAge() >= ageable.getMaximumAge();
+            case WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART, COCOA -> {
+                if (!(block.getBlockData() instanceof Ageable ageable)) {
+                    yield false;
+                }
+
+                yield ageable.getAge() >= ageable.getMaximumAge();
+            }
+            case SWEET_BERRY_BUSH -> {
+                if (!(block.getBlockData() instanceof Ageable ageable)) {
+                    yield false;
+                }
+
+                yield ageable.getAge() >= 2;
+            }
+            case MELON, PUMPKIN -> true;
             default -> false;
         };
+    }
+
+    private boolean shouldReplantCropType(Material type, boolean replant) {
+        if (!replant || type == null) {
+            return false;
+        }
+
+        return type != Material.MELON && type != Material.PUMPKIN;
+    }
+
+    private boolean canHoeReplant(ItemStack hoe) {
+        int hoeLevel = getHoeLevel(hoe);
+        return hoeLevel >= 5;
+    }
+
+    private boolean canHoeUse3x3(int hoeLevel) {
+        return hoeLevel >= 4;
+    }
+
+    private int getHoeLevel(ItemStack hoe) {
+        if (hoe == null || !isHoe(hoe) || !plugin.getItemManager().isEvolvingItem(hoe)) {
+            return 0;
+        }
+
+        return plugin.getItemManager().getLevel(hoe);
     }
 
     private void handleShovelCommand(Player player, ItemStack tool) {
@@ -789,6 +855,7 @@ public class EvolvingItemListener implements Listener {
 
         String id = plugin.getItemManager().getItemId(bow);
         plugin.getItemManager().addXp(player, bow, plugin.getItemManager().getXpPerMobKill(id));
+        plugin.getItemManager().recordArrowShot(bow);
     }
 
     @EventHandler
@@ -815,8 +882,6 @@ public class EvolvingItemListener implements Listener {
         if (player.isSneaking()) {
             switch (event.getAction()) {
                 case RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK -> {
-                    event.setCancelled(true);
-
                     EvolvingItemManager itemManager = plugin.getItemManager();
                     String itemId = itemManager.getItemId(item);
 
@@ -826,10 +891,17 @@ public class EvolvingItemListener implements Listener {
 
                     int level = itemManager.getLevel(item);
 
-                    if (level >= itemManager.getMaxLevel(itemId)) {
-                        MessageUtil.send(player, MessageUtil.message(plugin, "evolution-gui-max-level"));
+                    if (level >= 5 && itemManager.hasAutoSellFeature(item)) {
+                        event.setCancelled(true);
+                        openAutoSellGui(player, item);
                         return;
                     }
+
+                    if (level >= itemManager.getMaxLevel(itemId)) {
+                        return;
+                    }
+
+                    event.setCancelled(true);
 
                     if (!itemManager.canEvolveWithRequirements(player, item)) {
                         MessageUtil.send(player, MessageUtil.message(plugin, "evolution-gui-requirements-missing"));
@@ -909,8 +981,151 @@ public class EvolvingItemListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPrepareEnchant(PrepareItemEnchantEvent event) {
+        if (plugin.getItemManager().isEvolvingItem(event.getItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEnchantItem(EnchantItemEvent event) {
+        if (plugin.getItemManager().isEvolvingItem(event.getItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPrepareAnvil(PrepareAnvilEvent event) {
+        ItemStack first = event.getInventory().getFirstItem();
+        ItemStack second = event.getInventory().getSecondItem();
+
+        if (!plugin.getItemManager().isEvolvingItem(first)) {
+            return;
+        }
+
+        if (!hasAnyEnchant(second)) {
+            return;
+        }
+
+        event.setResult(null);
+    }
+
+    private boolean hasAnyEnchant(ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) {
+            return false;
+        }
+
+        if (!item.getEnchantments().isEmpty()) {
+            return true;
+        }
+
+        if (item.getItemMeta() instanceof EnchantmentStorageMeta storageMeta
+                && !storageMeta.getStoredEnchants().isEmpty()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEvolutionGuiClick(InventoryClickEvent event) {
         InventoryHolder holder = event.getView().getTopInventory().getHolder();
+
+        if (holder instanceof AutoSellToggleGui gui) {
+            event.setCancelled(true);
+
+            if (!(event.getWhoClicked() instanceof Player player)) {
+                return;
+            }
+
+            if (!player.getUniqueId().equals(gui.getPlayerId())) {
+                return;
+            }
+
+            if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) {
+                return;
+            }
+
+            boolean clickedAutoSell = event.getSlot() == gui.getAutoSellSlot();
+            boolean clickedSilkTouch = gui.hasSilkTouchToggle() && event.getSlot() == gui.getSilkTouchSlot();
+            boolean clickedFireAspect = gui.hasFireAspectToggle() && event.getSlot() == gui.getFireAspectSlot();
+
+            if (!clickedAutoSell && !clickedSilkTouch && !clickedFireAspect) {
+                return;
+            }
+
+            ItemStack current = player.getInventory().getItemInMainHand();
+            ItemStack preview = gui.getPreviewItem();
+
+            if (preview == null
+                    || !plugin.getItemManager().hasEvolvingData(current)
+                    || !plugin.getItemManager().hasEvolvingData(preview)
+                    || !Objects.equals(plugin.getItemManager().getItemId(current), plugin.getItemManager().getItemId(preview))
+                    || plugin.getItemManager().getLevel(current) != plugin.getItemManager().getLevel(preview)
+                    || !plugin.getItemManager().hasAutoSellFeature(current)) {
+                MessageUtil.send(player, MessageUtil.message(plugin, "auto-sell-toggle-item-changed"));
+                player.closeInventory();
+                return;
+            }
+
+            if (clickedAutoSell) {
+                boolean currentState = plugin.getItemManager().isAutoSellEnabled(current);
+
+                if (!plugin.getItemManager().setAutoSellEnabled(player, current, !currentState)) {
+                    MessageUtil.send(player, MessageUtil.message(plugin, "auto-sell-toggle-unavailable"));
+                    return;
+                }
+
+                player.getInventory().setItemInMainHand(current);
+
+                MessageUtil.send(
+                        player,
+                        MessageUtil.message(plugin, currentState ? "auto-sell-toggle-disabled" : "auto-sell-toggle-enabled")
+                );
+
+                openAutoSellGui(player, current);
+                return;
+            }
+
+            if (clickedSilkTouch) {
+                boolean currentSilkState = plugin.getItemManager().isSilkTouchEnabled(current);
+
+                if (!plugin.getItemManager().setSilkTouchEnabled(player, current, !currentSilkState)) {
+                    MessageUtil.send(player, MessageUtil.message(plugin, "silk-touch-toggle-unavailable"));
+                    return;
+                }
+
+                player.getInventory().setItemInMainHand(current);
+
+                MessageUtil.send(
+                        player,
+                        MessageUtil.message(plugin, currentSilkState ? "silk-touch-toggle-disabled" : "silk-touch-toggle-enabled")
+                );
+
+                openAutoSellGui(player, current);
+                return;
+            }
+
+            if (clickedFireAspect) {
+                boolean currentFireState = plugin.getItemManager().isFireAspectEnabled(current);
+
+                if (!plugin.getItemManager().setFireAspectEnabled(player, current, !currentFireState)) {
+                    MessageUtil.send(player, MessageUtil.message(plugin, "fire-aspect-toggle-unavailable"));
+                    return;
+                }
+
+                player.getInventory().setItemInMainHand(current);
+
+                MessageUtil.send(
+                        player,
+                        MessageUtil.message(plugin, currentFireState ? "fire-aspect-toggle-disabled" : "fire-aspect-toggle-enabled")
+                );
+
+                openAutoSellGui(player, current);
+            }
+
+            return;
+        }
 
         if (!(holder instanceof EvolutionConfirmationGui gui)) {
             return;
@@ -962,7 +1177,7 @@ public class EvolvingItemListener implements Listener {
     public void onEvolutionGuiDrag(InventoryDragEvent event) {
         InventoryHolder holder = event.getView().getTopInventory().getHolder();
 
-        if (holder instanceof EvolutionConfirmationGui) {
+        if (holder instanceof EvolutionConfirmationGui || holder instanceof AutoSellToggleGui) {
             event.setCancelled(true);
         }
     }
@@ -970,6 +1185,12 @@ public class EvolvingItemListener implements Listener {
     @EventHandler
     public void onEvolutionGuiClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
         InventoryHolder holder = event.getInventory().getHolder();
+
+        if (holder instanceof AutoSellToggleGui gui && event.getPlayer() instanceof Player player) {
+            if (player.getUniqueId().equals(gui.getPlayerId())) {
+                return;
+            }
+        }
 
         if (holder instanceof EvolutionConfirmationGui gui && event.getPlayer() instanceof Player player) {
             if (player.getUniqueId().equals(gui.getPlayerId())) {
@@ -988,6 +1209,26 @@ public class EvolvingItemListener implements Listener {
         }
 
         EvolutionConfirmationGui gui = new EvolutionConfirmationGui(player, item, cost);
+        gui.open(player);
+    }
+
+    private void openAutoSellGui(Player player, ItemStack item) {
+        EvolvingItemManager itemManager = plugin.getItemManager();
+
+        if (!itemManager.hasAutoSellFeature(item)) {
+            MessageUtil.send(player, MessageUtil.message(plugin, "auto-sell-toggle-unavailable"));
+            return;
+        }
+
+        AutoSellToggleGui gui = new AutoSellToggleGui(
+            player,
+            item,
+            itemManager.isAutoSellEnabled(item),
+            itemManager.hasSilkTouchToggleFeature(item),
+                itemManager.isSilkTouchEnabled(item),
+                itemManager.hasFireAspectToggleFeature(item),
+                itemManager.isFireAspectEnabled(item)
+        );
         gui.open(player);
     }
 
@@ -1130,7 +1371,7 @@ public class EvolvingItemListener implements Listener {
 
         String id = plugin.getItemManager().getItemId(weapon);
 
-        if (plugin.getItemManager().isEffectEnabled(weapon, "AUTO_SELL")) {
+        if (plugin.getItemManager().isAutoSellEnabled(weapon)) {
             ConfigurationSection autoSell = plugin.getItemManager().getEffectSection(weapon, "AUTO_SELL");
 
             SellManager.SellResult result = plugin.getSellManager().sellItems(killer, event.getDrops(), autoSell);
@@ -1139,6 +1380,14 @@ public class EvolvingItemListener implements Listener {
                 event.getDrops().clear();
                 event.getDrops().addAll(result.getUnsoldItems());
             }
+        }
+
+        if (weapon.getType() == Material.BOW) {
+            plugin.getItemManager().recordBowMobKill(weapon);
+        }
+
+        if (weapon.getType().name().endsWith("_SWORD")) {
+            plugin.getItemManager().recordBowMobKill(weapon);
         }
 
         plugin.getItemManager().addXp(killer, weapon, plugin.getItemManager().getXpPerMobKill(id));
@@ -1171,6 +1420,7 @@ public class EvolvingItemListener implements Listener {
         }
 
         String id = plugin.getItemManager().getItemId(rod);
+        plugin.getItemManager().recordFishCatch(rod);
         plugin.getItemManager().addXp(player, rod, plugin.getItemManager().getXpPerFish(id));
     }
     private boolean isFishingHookInLava(Location location) {

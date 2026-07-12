@@ -41,7 +41,16 @@ public class EvolvingItemManager {
     private final NamespacedKey minedDiamondOreKey;
     private final NamespacedKey minedEmeraldOreKey;
     private final NamespacedKey minedCoalOreKey;
+    private final NamespacedKey harvestedWheatKey;
+    private final NamespacedKey harvestedNetherWartKey;
+    private final NamespacedKey harvestedPumpkinKey;
+    private final NamespacedKey harvestedMelonKey;
+    private final NamespacedKey arrowsShotKey;
+    private final NamespacedKey bowMobKillsKey;
     private final NamespacedKey minerJobLevelKey;
+    private final NamespacedKey autoSellEnabledKey;
+    private final NamespacedKey silkTouchEnabledKey;
+    private final NamespacedKey fireAspectEnabledKey;
 
     private final Set<String> itemIds = new HashSet<>();
 
@@ -56,7 +65,16 @@ public class EvolvingItemManager {
         this.minedDiamondOreKey = new NamespacedKey(plugin, "req_mined_diamond_ore");
         this.minedEmeraldOreKey = new NamespacedKey(plugin, "req_mined_emerald_ore");
         this.minedCoalOreKey = new NamespacedKey(plugin, "req_mined_coal_ore");
+        this.harvestedWheatKey = new NamespacedKey(plugin, "req_harvested_wheat");
+        this.harvestedNetherWartKey = new NamespacedKey(plugin, "req_harvested_nether_wart");
+        this.harvestedPumpkinKey = new NamespacedKey(plugin, "req_harvested_pumpkin");
+        this.harvestedMelonKey = new NamespacedKey(plugin, "req_harvested_melon");
+        this.arrowsShotKey = new NamespacedKey(plugin, "req_arrows_shot");
+        this.bowMobKillsKey = new NamespacedKey(plugin, "req_bow_mob_kills");
         this.minerJobLevelKey = new NamespacedKey(plugin, "req_miner_job_level");
+        this.autoSellEnabledKey = new NamespacedKey(plugin, "auto_sell_enabled");
+        this.silkTouchEnabledKey = new NamespacedKey(plugin, "silk_touch_enabled");
+        this.fireAspectEnabledKey = new NamespacedKey(plugin, "fire_aspect_enabled");
 
         NamespacedKey key = NamespacedKey.fromString("oxariafishing:lava_speed_multiplier");
         this.lavaSpeedMultiplierKey = key == null ? new NamespacedKey(plugin, "lava_speed_multiplier") : key;
@@ -201,6 +219,14 @@ public class EvolvingItemManager {
         for (String line : levelSection.getStringList("lore")) {
             lore.add(MessageUtil.component(applyPlaceholders(player, item, id, level, xp, line)));
         }
+
+        if (hasAutoSellEffect(id, level)) {
+            boolean autoSellEnabled = isAutoSellEnabled(item);
+            lore.add(MessageUtil.component(""));
+            lore.add(MessageUtil.component("&7Auto-sell: " + (autoSellEnabled ? "&aActivé" : "&cDésactivé")));
+            lore.add(MessageUtil.component("&8Shift + clic droit pour modifier."));
+        }
+
         meta.lore(lore);
 
         if (levelSection.contains("custom-model-data")) {
@@ -227,6 +253,14 @@ public class EvolvingItemManager {
 
         if (enchants != null) {
             for (String enchantName : enchants.getKeys(false)) {
+                if ("silk_touch".equalsIgnoreCase(enchantName) && hasSilkTouchToggleFeature(item)) {
+                    continue;
+                }
+
+                if ("fire_aspect".equalsIgnoreCase(enchantName) && hasFireAspectToggleFeature(item)) {
+                    continue;
+                }
+
                 Enchantment enchantment = getEnchantment(enchantName);
 
                 if (enchantment == null) {
@@ -235,6 +269,26 @@ public class EvolvingItemManager {
                 }
 
                 meta.addEnchant(enchantment, enchants.getInt(enchantName, 1), true);
+            }
+        }
+
+        if (hasSilkTouchToggleFeature(item) && isSilkTouchEnabled(item)) {
+            Enchantment silkTouch = getEnchantment("silk_touch");
+
+            if (silkTouch != null) {
+                meta.addEnchant(silkTouch, 1, true);
+            }
+        }
+
+        if (enchants != null && hasFireAspectToggleFeature(item) && isFireAspectEnabled(item)) {
+            int fireLevel = Math.max(0, enchants.getInt("fire_aspect", 0));
+
+            if (fireLevel > 0) {
+                Enchantment fireAspect = getEnchantment("fire_aspect");
+
+                if (fireAspect != null) {
+                    meta.addEnchant(fireAspect, fireLevel, true);
+                }
             }
         }
 
@@ -661,6 +715,144 @@ public class EvolvingItemManager {
         return section != null && section.getBoolean("enabled", false);
     }
 
+    public boolean hasAutoSellFeature(ItemStack item) {
+        if (!hasEvolvingData(item)) {
+            return false;
+        }
+
+        String id = getItemId(item);
+
+        if (id == null) {
+            return false;
+        }
+
+        return hasAutoSellEffect(id, getLevel(item));
+    }
+
+    public boolean isAutoSellEnabled(ItemStack item) {
+        if (!hasAutoSellFeature(item)) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        Integer value = meta.getPersistentDataContainer().get(autoSellEnabledKey, PersistentDataType.INTEGER);
+        return value == null || value == 1;
+    }
+
+    public boolean setAutoSellEnabled(Player player, ItemStack item, boolean enabled) {
+        if (!hasAutoSellFeature(item)) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        meta.getPersistentDataContainer().set(
+                autoSellEnabledKey,
+                PersistentDataType.INTEGER,
+                enabled ? 1 : 0
+        );
+        item.setItemMeta(meta);
+        refreshItem(player, item);
+        return true;
+    }
+
+    public boolean hasSilkTouchToggleFeature(ItemStack item) {
+        if (!hasAutoSellFeature(item)) {
+            return false;
+        }
+
+        return item.getType().name().endsWith("_PICKAXE");
+    }
+
+    public boolean isSilkTouchEnabled(ItemStack item) {
+        if (!hasSilkTouchToggleFeature(item)) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        Integer value = meta.getPersistentDataContainer().get(silkTouchEnabledKey, PersistentDataType.INTEGER);
+        return value != null && value == 1;
+    }
+
+    public boolean setSilkTouchEnabled(Player player, ItemStack item, boolean enabled) {
+        if (!hasSilkTouchToggleFeature(item)) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        meta.getPersistentDataContainer().set(
+                silkTouchEnabledKey,
+                PersistentDataType.INTEGER,
+                enabled ? 1 : 0
+        );
+        item.setItemMeta(meta);
+        refreshItem(player, item);
+        return true;
+    }
+
+    public boolean hasFireAspectToggleFeature(ItemStack item) {
+        if (!hasAutoSellFeature(item)) {
+            return false;
+        }
+
+        return item.getType().name().endsWith("_SWORD");
+    }
+
+    public boolean isFireAspectEnabled(ItemStack item) {
+        if (!hasFireAspectToggleFeature(item)) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        Integer value = meta.getPersistentDataContainer().get(fireAspectEnabledKey, PersistentDataType.INTEGER);
+        return value == null || value == 1;
+    }
+
+    public boolean setFireAspectEnabled(Player player, ItemStack item, boolean enabled) {
+        if (!hasFireAspectToggleFeature(item)) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return false;
+        }
+
+        meta.getPersistentDataContainer().set(
+                fireAspectEnabledKey,
+                PersistentDataType.INTEGER,
+                enabled ? 1 : 0
+        );
+        item.setItemMeta(meta);
+        refreshItem(player, item);
+        return true;
+    }
+
     public int getXpPerBlock(String id) {
         return plugin.getConfig().getInt("items." + id + ".xp.per-block-break", 0);
     }
@@ -726,14 +918,43 @@ public class EvolvingItemManager {
             ));
         }
 
-        int minerLevelRequired = Math.max(0, section.getInt("miner-job-level", 0));
+        int arrowsRequired = Math.max(0, section.getInt("arrows-shot", 0));
 
-        if (minerLevelRequired > 0) {
-            long progress = resolveDisplayedMinerLevel(player, item, section.getString("miner-job-name", "Mineur"));
+        if (arrowsRequired > 0) {
+            long progress = getRequirementCounter(item, arrowsShotKey);
             objectives.add(new ObjectiveRequirement(
                     index++,
-                    "miner-job-level",
-                    "Niveau métier Mineur",
+                    "arrows-shot",
+                    "Flèches tirées",
+                    progress,
+                    arrowsRequired,
+                    progress >= arrowsRequired
+            ));
+        }
+
+        int bowKillsRequired = Math.max(0, section.getInt("bow-mob-kills", 0));
+
+        if (bowKillsRequired > 0) {
+            long progress = getRequirementCounter(item, bowMobKillsKey);
+            objectives.add(new ObjectiveRequirement(
+                    index++,
+                    "bow-mob-kills",
+                    "Mobs tués à l'arc",
+                    progress,
+                    bowKillsRequired,
+                    progress >= bowKillsRequired
+            ));
+        }
+
+        int minerLevelRequired = resolveRequiredJobLevel(section);
+
+        if (minerLevelRequired > 0) {
+            String jobName = resolveRequiredJobName(section, "Mineur");
+            long progress = resolveDisplayedMinerLevel(player, item, jobName);
+            objectives.add(new ObjectiveRequirement(
+                    index++,
+                    "job-level",
+                    "Niveau métier " + jobName,
                     progress,
                     minerLevelRequired,
                     progress >= minerLevelRequired
@@ -785,6 +1006,35 @@ public class EvolvingItemManager {
             }
         }
 
+        ConfigurationSection cropsSection = section.getConfigurationSection("crops");
+
+        if (cropsSection != null) {
+            Map<String, String> cropLabels = new LinkedHashMap<>();
+            cropLabels.put("wheat", "Blé récolté");
+            cropLabels.put("nether_wart", "Verrues du Nether récoltées");
+            cropLabels.put("pumpkin", "Citrouilles récoltées");
+            cropLabels.put("melon", "Pastèques récoltées");
+
+            for (Map.Entry<String, String> entry : cropLabels.entrySet()) {
+                String crop = entry.getKey();
+                int required = Math.max(0, cropsSection.getInt(crop, 0));
+
+                if (required <= 0) {
+                    continue;
+                }
+
+                long progress = getCropProgress(item, crop);
+                objectives.add(new ObjectiveRequirement(
+                        index++,
+                        "crop-" + crop,
+                        entry.getValue(),
+                        progress,
+                        required,
+                        progress >= required
+                ));
+            }
+        }
+
         return objectives;
     }
 
@@ -808,12 +1058,18 @@ public class EvolvingItemManager {
 
         switch (selected.key()) {
             case "blocks-mined" -> addIntMeta(meta, minedBlocksKey, safeToInt(amount));
-            case "miner-job-level" -> addIntMeta(meta, minerJobLevelKey, safeToInt(amount));
+            case "job-level", "miner-job-level" -> addIntMeta(meta, minerJobLevelKey, safeToInt(amount));
+            case "arrows-shot" -> addIntMeta(meta, arrowsShotKey, safeToInt(amount));
+            case "bow-mob-kills" -> addIntMeta(meta, bowMobKillsKey, safeToInt(amount));
             case "mining-money" -> addLongMeta(meta, miningMoneyCentsKey, amount * 100L);
             case "ore-iron" -> addIntMeta(meta, minedIronOreKey, safeToInt(amount));
             case "ore-diamond" -> addIntMeta(meta, minedDiamondOreKey, safeToInt(amount));
             case "ore-emerald" -> addIntMeta(meta, minedEmeraldOreKey, safeToInt(amount));
             case "ore-coal" -> addIntMeta(meta, minedCoalOreKey, safeToInt(amount));
+            case "crop-wheat" -> addIntMeta(meta, harvestedWheatKey, safeToInt(amount));
+            case "crop-nether_wart" -> addIntMeta(meta, harvestedNetherWartKey, safeToInt(amount));
+            case "crop-pumpkin" -> addIntMeta(meta, harvestedPumpkinKey, safeToInt(amount));
+            case "crop-melon" -> addIntMeta(meta, harvestedMelonKey, safeToInt(amount));
             default -> {
                 return false;
             }
@@ -881,6 +1137,14 @@ public class EvolvingItemManager {
 
         if (levels != null) {
             for (String levelKey : levels.getKeys(false)) {
+            String hunterConfigured = plugin.getConfig().getString(
+                "items." + itemId + ".levels." + levelKey + ".requirements.hunter-job-name"
+            );
+
+            if (hunterConfigured != null && !hunterConfigured.isBlank()) {
+                return hunterConfigured;
+            }
+
                 String configured = plugin.getConfig().getString(
                         "items." + itemId + ".levels." + levelKey + ".requirements.miner-job-name"
                 );
@@ -892,6 +1156,47 @@ public class EvolvingItemManager {
         }
 
         return "Mineur";
+    }
+
+    public void recordArrowShot(ItemStack item) {
+        addRequirementCounter(item, arrowsShotKey, 1);
+    }
+
+    public void recordFishCatch(ItemStack item) {
+        addRequirementCounter(item, minedBlocksKey, 1);
+    }
+
+    public void recordBowMobKill(ItemStack item) {
+        addRequirementCounter(item, bowMobKillsKey, 1);
+    }
+
+    private void addRequirementCounter(ItemStack item, NamespacedKey key, int amount) {
+        if (amount <= 0 || key == null || !hasEvolvingData(item)) {
+            return;
+        }
+
+        String itemId = getItemId(item);
+
+        if (itemId == null) {
+            return;
+        }
+
+        ConfigurationSection requirements = plugin.getConfig().getConfigurationSection(
+                "items." + itemId + ".requirements"
+        );
+
+        if (requirements == null || !requirements.getBoolean("enabled", false)) {
+            return;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        if (meta == null) {
+            return;
+        }
+
+        addIntMeta(meta, key, amount);
+        item.setItemMeta(meta);
     }
 
     public void recordMiningProgress(ItemStack item,
@@ -923,6 +1228,7 @@ public class EvolvingItemManager {
 
         int totalBroken = 0;
         Map<OreType, Integer> oreBreakCounts = new EnumMap<>(OreType.class);
+        Map<CropType, Integer> cropBreakCounts = new EnumMap<>(CropType.class);
 
         if (brokenMaterials != null) {
             for (Map.Entry<Material, Integer> entry : brokenMaterials.entrySet()) {
@@ -940,6 +1246,12 @@ public class EvolvingItemManager {
                 if (oreType != null) {
                     oreBreakCounts.merge(oreType, amount, Integer::sum);
                 }
+
+                CropType cropType = cropTypeFromMaterial(material);
+
+                if (cropType != null) {
+                    cropBreakCounts.merge(cropType, amount, Integer::sum);
+                }
             }
         }
 
@@ -948,6 +1260,10 @@ public class EvolvingItemManager {
         }
 
         for (Map.Entry<OreType, Integer> entry : oreBreakCounts.entrySet()) {
+            addIntMeta(meta, entry.getKey().counterKey(this), entry.getValue());
+        }
+
+        for (Map.Entry<CropType, Integer> entry : cropBreakCounts.entrySet()) {
             addIntMeta(meta, entry.getKey().counterKey(this), entry.getValue());
         }
 
@@ -1003,11 +1319,15 @@ public class EvolvingItemManager {
         }
 
         int requiredBlocks = Math.max(0, section.getInt("blocks-mined", 0));
+        int requiredArrowsShot = Math.max(0, section.getInt("arrows-shot", 0));
+        int requiredBowMobKills = Math.max(0, section.getInt("bow-mob-kills", 0));
         long requiredMoneyCents = Math.max(0L, Math.round(section.getDouble("mining-money", 0.0) * 100.0));
-        int requiredJobLevel = Math.max(0, section.getInt("miner-job-level", 0));
-        String requiredJobName = section.getString("miner-job-name", "Miner");
+        int requiredJobLevel = resolveRequiredJobLevel(section);
+        String requiredJobName = resolveRequiredJobName(section, "Mineur");
 
         int currentBlocks = getRequirementCounter(item, minedBlocksKey);
+        int currentArrowsShot = getRequirementCounter(item, arrowsShotKey);
+        int currentBowMobKills = getRequirementCounter(item, bowMobKillsKey);
         long currentMoneyCents = getRequirementMoneyCents(item);
 
         if (currentBlocks < requiredBlocks) {
@@ -1015,6 +1335,14 @@ public class EvolvingItemManager {
         }
 
         if (currentMoneyCents < requiredMoneyCents) {
+            return false;
+        }
+
+        if (currentArrowsShot < requiredArrowsShot) {
+            return false;
+        }
+
+        if (currentBowMobKills < requiredBowMobKills) {
             return false;
         }
 
@@ -1028,24 +1356,48 @@ public class EvolvingItemManager {
 
         ConfigurationSection oresSection = section.getConfigurationSection("ores");
 
-        if (oresSection == null) {
+        if (oresSection != null) {
+            for (String oreKey : oresSection.getKeys(false)) {
+                int required = Math.max(0, oresSection.getInt(oreKey, 0));
+
+                if (required <= 0) {
+                    continue;
+                }
+
+                OreType oreType = OreType.fromConfigKey(oreKey);
+
+                if (oreType == null) {
+                    continue;
+                }
+
+                int current = getRequirementCounter(item, oreType.counterKey(this));
+
+                if (current < required) {
+                    return false;
+                }
+            }
+        }
+
+        ConfigurationSection cropsSection = section.getConfigurationSection("crops");
+
+        if (cropsSection == null) {
             return true;
         }
 
-        for (String oreKey : oresSection.getKeys(false)) {
-            int required = Math.max(0, oresSection.getInt(oreKey, 0));
+        for (String cropKey : cropsSection.getKeys(false)) {
+            int required = Math.max(0, cropsSection.getInt(cropKey, 0));
 
             if (required <= 0) {
                 continue;
             }
 
-            OreType oreType = OreType.fromConfigKey(oreKey);
+            CropType cropType = CropType.fromConfigKey(cropKey);
 
-            if (oreType == null) {
+            if (cropType == null) {
                 continue;
             }
 
-            int current = getRequirementCounter(item, oreType.counterKey(this));
+            int current = getRequirementCounter(item, cropType.counterKey(this));
 
             if (current < required) {
                 return false;
@@ -1103,6 +1455,62 @@ public class EvolvingItemManager {
         };
     }
 
+    private int getCropProgress(ItemStack item, String cropKey) {
+        return switch (cropKey) {
+            case "wheat" -> getRequirementCounter(item, harvestedWheatKey);
+            case "nether_wart" -> getRequirementCounter(item, harvestedNetherWartKey);
+            case "pumpkin" -> getRequirementCounter(item, harvestedPumpkinKey);
+            case "melon" -> getRequirementCounter(item, harvestedMelonKey);
+            default -> 0;
+        };
+    }
+
+    private int resolveRequiredJobLevel(ConfigurationSection section) {
+        if (section == null) {
+            return 0;
+        }
+
+        int farmerLevel = Math.max(0, section.getInt("farmer-job-level", 0));
+
+        if (farmerLevel > 0) {
+            return farmerLevel;
+        }
+
+        int hunterLevel = Math.max(0, section.getInt("hunter-job-level", 0));
+
+        if (hunterLevel > 0) {
+            return hunterLevel;
+        }
+
+        return Math.max(0, section.getInt("miner-job-level", 0));
+    }
+
+    private String resolveRequiredJobName(ConfigurationSection section, String fallback) {
+        if (section == null) {
+            return fallback;
+        }
+
+        String farmer = section.getString("farmer-job-name");
+
+        if (farmer != null && !farmer.isBlank()) {
+            return farmer;
+        }
+
+        String hunter = section.getString("hunter-job-name");
+
+        if (hunter != null && !hunter.isBlank()) {
+            return hunter;
+        }
+
+        String miner = section.getString("miner-job-name");
+
+        if (miner != null && !miner.isBlank()) {
+            return miner;
+        }
+
+        return fallback;
+    }
+
     private long resolveDisplayedMinerLevel(Player player, ItemStack item, String jobName) {
         long stored = getRequirementCounter(item, minerJobLevelKey);
 
@@ -1132,6 +1540,20 @@ public class EvolvingItemManager {
             case DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE -> OreType.DIAMOND;
             case EMERALD_ORE, DEEPSLATE_EMERALD_ORE -> OreType.EMERALD;
             case COAL_ORE, DEEPSLATE_COAL_ORE -> OreType.COAL;
+            default -> null;
+        };
+    }
+
+    private CropType cropTypeFromMaterial(Material material) {
+        if (material == null) {
+            return null;
+        }
+
+        return switch (material) {
+            case WHEAT -> CropType.WHEAT;
+            case NETHER_WART -> CropType.NETHER_WART;
+            case PUMPKIN -> CropType.PUMPKIN;
+            case MELON, MELON_STEM, ATTACHED_MELON_STEM -> CropType.MELON;
             default -> null;
         };
     }
@@ -1170,6 +1592,40 @@ public class EvolvingItemManager {
         }
     }
 
+    private enum CropType {
+        WHEAT,
+        NETHER_WART,
+        PUMPKIN,
+        MELON;
+
+        private static CropType fromConfigKey(String key) {
+            if (key == null) {
+                return null;
+            }
+
+            String normalized = key.toLowerCase(Locale.ROOT)
+                    .replace('-', '_')
+                    .replace(' ', '_');
+
+            return switch (normalized) {
+                case "wheat" -> WHEAT;
+                case "nether_wart", "nether_warts" -> NETHER_WART;
+                case "pumpkin", "pumpkins" -> PUMPKIN;
+                case "melon", "melons" -> MELON;
+                default -> null;
+            };
+        }
+
+        private NamespacedKey counterKey(EvolvingItemManager manager) {
+            return switch (this) {
+                case WHEAT -> manager.harvestedWheatKey;
+                case NETHER_WART -> manager.harvestedNetherWartKey;
+                case PUMPKIN -> manager.harvestedPumpkinKey;
+                case MELON -> manager.harvestedMelonKey;
+            };
+        }
+    }
+
     private String applyPlaceholders(Player player, ItemStack item, String id, int level, int xp, String text) {
         int max = getMaxLevel(id);
         String nextXp = level >= max ? "MAX" : String.valueOf(getRequiredXp(id, level + 1));
@@ -1187,10 +1643,22 @@ public class EvolvingItemManager {
         int reqDiamondOre = getRequirementCounter(item, minedDiamondOreKey);
         int reqEmeraldOre = getRequirementCounter(item, minedEmeraldOreKey);
         int reqCoalOre = getRequirementCounter(item, minedCoalOreKey);
-        int reqMinerLevel = safeToInt(resolveDisplayedMinerLevel(player, item, nextReq == null ? "Mineur" : nextReq.getString("miner-job-name", "Mineur")));
+        int reqWheat = getRequirementCounter(item, harvestedWheatKey);
+        int reqNetherWart = getRequirementCounter(item, harvestedNetherWartKey);
+        int reqPumpkin = getRequirementCounter(item, harvestedPumpkinKey);
+        int reqMelon = getRequirementCounter(item, harvestedMelonKey);
+        int reqArrowsShot = getRequirementCounter(item, arrowsShotKey);
+        int reqBowMobKills = getRequirementCounter(item, bowMobKillsKey);
+        int reqMinerLevel = safeToInt(resolveDisplayedMinerLevel(
+            player,
+            item,
+            resolveRequiredJobName(nextReq, "Mineur")
+        ));
 
         int reqBlocksTarget = nextReq == null ? 0 : Math.max(0, nextReq.getInt("blocks-mined", 0));
-        int reqMinerLevelTarget = nextReq == null ? 0 : Math.max(0, nextReq.getInt("miner-job-level", 0));
+        int reqArrowsShotTarget = nextReq == null ? 0 : Math.max(0, nextReq.getInt("arrows-shot", 0));
+        int reqBowMobKillsTarget = nextReq == null ? 0 : Math.max(0, nextReq.getInt("bow-mob-kills", 0));
+        int reqMinerLevelTarget = resolveRequiredJobLevel(nextReq);
         long reqMoneyTargetCents = nextReq == null
             ? 0L
             : Math.max(0L, Math.round(nextReq.getDouble("mining-money", 0.0) * 100.0));
@@ -1201,6 +1669,12 @@ public class EvolvingItemManager {
         int reqEmeraldTarget = oresReq == null ? 0 : Math.max(0, oresReq.getInt("emerald", 0));
         int reqCoalTarget = oresReq == null ? 0 : Math.max(0, oresReq.getInt("coal", 0));
 
+        ConfigurationSection cropsReq = nextReq == null ? null : nextReq.getConfigurationSection("crops");
+        int reqWheatTarget = cropsReq == null ? 0 : Math.max(0, cropsReq.getInt("wheat", 0));
+        int reqNetherWartTarget = cropsReq == null ? 0 : Math.max(0, cropsReq.getInt("nether_wart", 0));
+        int reqPumpkinTarget = cropsReq == null ? 0 : Math.max(0, cropsReq.getInt("pumpkin", 0));
+        int reqMelonTarget = cropsReq == null ? 0 : Math.max(0, cropsReq.getInt("melon", 0));
+
         double evolutionCost = getEvolutionCost(id, level);
 
         String reqBlocksColor = requirementColor(reqBlocksMined >= reqBlocksTarget, reqBlocksTarget > 0);
@@ -1210,6 +1684,20 @@ public class EvolvingItemManager {
         String reqDiamondColor = requirementColor(reqDiamondOre >= reqDiamondTarget, reqDiamondTarget > 0);
         String reqEmeraldColor = requirementColor(reqEmeraldOre >= reqEmeraldTarget, reqEmeraldTarget > 0);
         String reqCoalColor = requirementColor(reqCoalOre >= reqCoalTarget, reqCoalTarget > 0);
+        String reqWheatColor = requirementColor(reqWheat >= reqWheatTarget, reqWheatTarget > 0);
+        String reqNetherWartColor = requirementColor(reqNetherWart >= reqNetherWartTarget, reqNetherWartTarget > 0);
+        String reqPumpkinColor = requirementColor(reqPumpkin >= reqPumpkinTarget, reqPumpkinTarget > 0);
+        String reqMelonColor = requirementColor(reqMelon >= reqMelonTarget, reqMelonTarget > 0);
+        String reqArrowsShotColor = requirementColor(reqArrowsShot >= reqArrowsShotTarget, reqArrowsShotTarget > 0);
+        String reqBowMobKillsColor = requirementColor(reqBowMobKills >= reqBowMobKillsTarget, reqBowMobKillsTarget > 0);
+        boolean autoSellAvailable = hasAutoSellFeature(item);
+        boolean autoSellEnabled = autoSellAvailable && isAutoSellEnabled(item);
+        String autoSellStatus = autoSellAvailable
+            ? (autoSellEnabled ? "Activé" : "Désactivé")
+            : "Indisponible";
+        String autoSellStatusColor = autoSellAvailable
+            ? (autoSellEnabled ? "&a" : "&c")
+            : "&8";
 
         return text
                 .replace("{id}", id)
@@ -1225,6 +1713,13 @@ public class EvolvingItemManager {
                 .replace("{req_diamond_ore}", formatNumber(reqDiamondOre))
                 .replace("{req_emerald_ore}", formatNumber(reqEmeraldOre))
                 .replace("{req_coal_ore}", formatNumber(reqCoalOre))
+                .replace("{req_wheat}", formatNumber(reqWheat))
+                .replace("{req_nether_wart}", formatNumber(reqNetherWart))
+                .replace("{req_pumpkin}", formatNumber(reqPumpkin))
+                .replace("{req_melon}", formatNumber(reqMelon))
+                .replace("{req_arrows_shot}", formatNumber(reqArrowsShot))
+                .replace("{req_bow_mob_kills}", formatNumber(reqBowMobKills))
+                .replace("{req_bow_kills}", formatNumber(reqBowMobKills))
                 .replace("{req_miner_level}", formatNumber(reqMinerLevel))
                 .replace("{req_blocks_color}", reqBlocksColor)
                 .replace("{req_miner_level_color}", reqMinerLevelColor)
@@ -1232,7 +1727,21 @@ public class EvolvingItemManager {
                 .replace("{req_iron_ore_color}", reqIronColor)
                 .replace("{req_diamond_ore_color}", reqDiamondColor)
                 .replace("{req_emerald_ore_color}", reqEmeraldColor)
-                .replace("{req_coal_ore_color}", reqCoalColor);
+                .replace("{req_coal_ore_color}", reqCoalColor)
+                .replace("{req_wheat_color}", reqWheatColor)
+                .replace("{req_nether_wart_color}", reqNetherWartColor)
+                .replace("{req_pumpkin_color}", reqPumpkinColor)
+                .replace("{req_melon_color}", reqMelonColor)
+                .replace("{req_arrows_shot_color}", reqArrowsShotColor)
+                .replace("{req_bow_mob_kills_color}", reqBowMobKillsColor)
+                .replace("{req_bow_kills_color}", reqBowMobKillsColor)
+                .replace("{auto_sell_status}", autoSellStatus)
+                .replace("{auto_sell_status_color}", autoSellStatusColor);
+    }
+
+    private boolean hasAutoSellEffect(String id, int level) {
+        ConfigurationSection section = getEffectSection(id, level, "AUTO_SELL");
+        return section != null && section.getBoolean("enabled", false);
     }
 
     private String formatNumber(long value) {

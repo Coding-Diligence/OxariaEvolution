@@ -298,6 +298,16 @@ messages:
   received: "{prefix}&aTu as reçu &f{item} &aniveau &f{level}&a."
   level-up: "{prefix}&eTon item &f{item} &evient de passer niveau &f{level}&e."
   no-arrow: "{prefix}&cTu n'as pas de flèche."
+  auto-sell-toggle-enabled: "{prefix}&aAuto-sell &aactivé &7pour cet item."
+  auto-sell-toggle-disabled: "{prefix}&cAuto-sell &cdésactivé &7pour cet item."
+  auto-sell-toggle-unavailable: "{prefix}&cCet item ne peut pas utiliser l'auto-sell actuellement."
+  auto-sell-toggle-item-changed: "{prefix}&cL'item en main a changé. Réessaie avec le bon outil."
+  silk-touch-toggle-enabled: "{prefix}&aSilk Touch &aactivé &7pour cette pioche."
+  silk-touch-toggle-disabled: "{prefix}&cSilk Touch &cdésactivé &7pour cette pioche."
+  silk-touch-toggle-unavailable: "{prefix}&cCet item ne permet pas de modifier Silk Touch."
+  fire-aspect-toggle-enabled: "{prefix}&aFire Aspect &aactivé &7pour cette épée."
+  fire-aspect-toggle-disabled: "{prefix}&cFire Aspect &cdésactivé &7pour cette épée."
+  fire-aspect-toggle-unavailable: "{prefix}&cCet item ne permet pas de modifier Fire Aspect."
 
   # Message envoyé toutes les X secondes seulement si le joueur a vendu quelque chose.
   auto-sell-summary: "{prefix}&aVente automatique : &f{amount}$ &7pour &f{items} &7item(s) vendu(s) en &f{seconds}s&a."
@@ -365,6 +375,10 @@ settings:
 
   auto-sell:
     use-economyshopgui-api: true
+    # Regroupe les ventes et les traite toutes les X ticks pour éviter
+    # un appel EconomyShopGUI/Vault à chaque bloc cassé.
+    # 20 ticks = 1 seconde. Mets 1 pour revenir au traitement immédiat.
+    batch-interval-ticks: 20
     summary-interval-seconds: 30
     no-vault-command: "eco give {player} {amount}"
     # Prix utilisés si EconomyShopGUI ne renvoie pas de prix.
@@ -410,6 +424,8 @@ items:
     enabled: true
     material: FISHING_ROD
     max-level: 5
+    requirements:
+      enabled: true
 
     xp:
       enabled: true
@@ -420,6 +436,7 @@ items:
     levels:
       1:
         required-xp: 0
+        evolution-cost: 10000
         name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau I)"
         custom-model-data: 10002
         unbreakable: true
@@ -428,7 +445,12 @@ items:
           - "&7Une &fcanne à pêche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fPoissons pêchés: &a{total_xp}/500"
+          - "&7Challenges:"
+          - "&8- Pêcher: {req_blocks_color}{req_blocks_mined}&7/500 poissons"
+          - "&8- Pêcheur niveau: {req_miner_level_color}{req_miner_level}&7/10"
+          - "&8- Vendre: &7(voir suivi externe) &f25 000$"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -439,6 +461,11 @@ items:
 
       2:
         required-xp: 500
+        evolution-cost: 75000
+        requirements:
+          blocks-mined: 500
+          miner-job-name: "Pêcheur"
+          miner-job-level: 10
         name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -447,7 +474,12 @@ items:
           - "&7Une &fcanne à pêche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fPoissons pêchés: &a{total_xp}/1000"
+          - "&7Challenges:"
+          - "&8- Pêcher: {req_blocks_color}{req_blocks_mined}&7/1 000 poissons"
+          - "&8- Pêcheur niveau: {req_miner_level_color}{req_miner_level}&7/20"
+          - "&8- Vendre: &7(voir suivi externe) &f150 000$"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -458,6 +490,11 @@ items:
 
       3:
         required-xp: 1000
+        evolution-cost: 350000
+        requirements:
+          blocks-mined: 1000
+          miner-job-name: "Pêcheur"
+          miner-job-level: 20
         name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -466,7 +503,13 @@ items:
           - "&7Une &fcanne à pêche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fPoissons pêchés: &a{total_xp}/2500"
+          - "&7Challenges:"
+          - "&8- Pêcher: {req_blocks_color}{req_blocks_mined}&7/3 000 poissons"
+          - "&8- Pêcheur niveau: {req_miner_level_color}{req_miner_level}&7/30"
+          - "&8- Capturer: &7(voir suivi externe) &f1 poisson légendaire"
+          - "&8- Vendre: &7(voir suivi externe) &f1 000 000$"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -476,7 +519,12 @@ items:
           unbreaking: 4
 
       4:
-        required-xp: 2500
+        required-xp: 3000
+        evolution-cost: 2000000
+        requirements:
+          blocks-mined: 3000
+          miner-job-name: "Pêcheur"
+          miner-job-level: 30
         name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau IV)"
         custom-model-data: 10003
         unbreakable: true
@@ -485,7 +533,13 @@ items:
           - "&7Une &fcanne à pêche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fPoissons pêchés: &a{total_xp}/7500"
+          - "&7Challenges:"
+          - "&8- Pêcher: {req_blocks_color}{req_blocks_mined}&7/10 000 poissons"
+          - "&8- Pêcheur niveau: {req_miner_level_color}{req_miner_level}&7/40"
+          - "&8- Capturer: &7(voir suivi externe) &f10 poissons légendaires"
+          - "&8- Vendre: &7(voir suivi externe) &f10 000 000$"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -495,7 +549,11 @@ items:
           unbreaking: 5
 
       5:
-        required-xp: 7500
+        required-xp: 10000
+        requirements:
+          blocks-mined: 10000
+          miner-job-name: "Pêcheur"
+          miner-job-level: 40
         name: "&x&e&7&5&3&5&3&lCanne à pêche évolutive &f(Niveau V)"
         custom-model-data: 10005
         unbreakable: true
@@ -523,6 +581,8 @@ items:
     enabled: true
     material: DIAMOND_HOE
     max-level: 5
+    requirements:
+      enabled: true
 
     xp:
       enabled: true
@@ -533,6 +593,7 @@ items:
     levels:
       1:
         required-xp: 0
+        evolution-cost: 10000
         name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau I)"
         custom-model-data: 10002
         unbreakable: true
@@ -541,7 +602,11 @@ items:
           - "&7Une &fhoue très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fCultures récoltées: &a{total_xp}/10000"
+          - "&7Challenges:"
+          - "&8- Récolter: {req_blocks_color}{req_blocks_mined}&7/5 000 cultures"
+          - "&8- Fermier niveau: {req_miner_level_color}{req_miner_level}&7/10"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -550,7 +615,12 @@ items:
           unbreaking: 4
 
       2:
-        required-xp: 10000
+        required-xp: 5000
+        evolution-cost: 100000
+        requirements:
+          blocks-mined: 5000
+          miner-job-name: "Fermier"
+          miner-job-level: 10
         name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -559,16 +629,26 @@ items:
           - "&7Une &fhoue très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fCultures récoltées: &a{total_xp}/25000"
+          - "&7Challenges:"
+          - "&8- Récolter: {req_blocks_color}{req_blocks_mined}&7/25 000 cultures"
+          - "&8- Fermier niveau: {req_miner_level_color}{req_miner_level}&7/25"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
           efficiency: 5
+          fortune: 1
           mending: 1
           unbreaking: 5
 
       3:
         required-xp: 25000
+        evolution-cost: 500000
+        requirements:
+          blocks-mined: 25000
+          miner-job-name: "Fermier"
+          miner-job-level: 25
         name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -577,17 +657,30 @@ items:
           - "&7Une &fhoue très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fCultures récoltées: &a{total_xp}/100000"
+          - "&7Challenges:"
+          - "&8- Récolter: {req_blocks_color}{req_blocks_mined}&7/100 000 cultures"
+          - "&8- Fermier niveau: {req_miner_level_color}{req_miner_level}&7/40"
+          - "&8- Farmer blé: {req_wheat_color}{req_wheat}&7/5 000"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
           efficiency: 6
+          fortune: 2
           mending: 1
           unbreaking: 5
           fortune: 1
 
       4:
         required-xp: 100000
+        evolution-cost: 3000000
+        requirements:
+          blocks-mined: 100000
+          miner-job-name: "Fermier"
+          miner-job-level: 40
+          crops:
+            wheat: 5000
         name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau IV)"
         custom-model-data: 10003
         unbreakable: true
@@ -596,17 +689,37 @@ items:
           - "&7Une &fhoue très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fCultures récoltées: &a{total_xp}/250000"
+          - "&7Pouvoir spécial : &aRécolte 3x3"
+          - ""
+          - "&7Challenges:"
+          - "&8- Récolter: {req_blocks_color}{req_blocks_mined}&7/500 000 cultures"
+          - "&8- Fermier niveau: {req_miner_level_color}{req_miner_level}&7/50"
+          - "&8- Farmer blé: {req_wheat_color}{req_wheat}&7/25 000"
+          - "&8- Farmer verrues du Nether: {req_nether_wart_color}{req_nether_wart}&7/25 000"
+          - "&8- Farmer citrouilles: {req_pumpkin_color}{req_pumpkin}&7/75 000"
+          - "&8- Farmer pastèques: {req_melon_color}{req_melon}&7/75 000"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
           efficiency: 7
+          fortune: 3
           mending: 1
           unbreaking: 5
           fortune: 2
 
       5:
-        required-xp: 250000
+        required-xp: 500000
+        requirements:
+          blocks-mined: 500000
+          miner-job-name: "Fermier"
+          miner-job-level: 50
+          crops:
+            wheat: 25000
+            nether_wart: 25000
+            pumpkin: 75000
+            melon: 75000
         name: "&x&e&7&5&3&5&3&lHoue évolutive &f(Niveau V)"
         custom-model-data: 10005
         unbreakable: true
@@ -619,11 +732,12 @@ items:
           - ""
           - "&7Pouvoir spécial : &aRécolte 3x3"
           - "&7Replante automatiquement."
-          - "&7Vend automatiquement avec &a+20%"
+          - "&7Boost de vente en autosell &a+20%"
           - ""
           - "&fⵏ"
         enchants:
           efficiency: 8
+          fortune: 4
           mending: 1
           unbreaking: 5
           fortune: 3
@@ -673,7 +787,6 @@ items:
           - "&7Challenges:"
           - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/5 000 blocs"
           - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/10"
-          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/25 000$"
           - ""
           - "&7Coût: &f{evolution_cost}$"
           - ""
@@ -690,7 +803,6 @@ items:
           blocks-mined: 5000
           miner-job-name: "Mineur"
           miner-job-level: 10
-          mining-money: 25000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -702,7 +814,6 @@ items:
           - "&7Challenge:"
           - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/25 000 blocs"
           - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/20"
-          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/250 000$"
           - ""
           - "&7Coût: &f{evolution_cost}$"
           - ""
@@ -719,7 +830,6 @@ items:
           blocks-mined: 25000
           miner-job-name: "Mineur"
           miner-job-level: 20
-          mining-money: 250000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -731,7 +841,6 @@ items:
           - "&7Challenge:"
           - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/100 000 blocs"
           - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/30"
-          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/2 000 000$"
           - "&8- Miner fer: {req_iron_ore_color}{req_iron_ore}&7/1 000"
           - ""
           - "&7Coût: &f{evolution_cost}$"
@@ -740,7 +849,6 @@ items:
         enchants:
           efficiency: 6
           mending: 1
-          silk_touch: 1
           unbreaking: 5
 
       4:
@@ -750,7 +858,6 @@ items:
           blocks-mined: 100000
           miner-job-name: "Mineur"
           miner-job-level: 30
-          mining-money: 2000000
           ores:
             iron: 1000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau IV)"
@@ -764,7 +871,6 @@ items:
           - "&7Challenge:"
           - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/500 000 blocs"
           - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/40"
-          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/7 500 000$"
           - "&8- Miner émeraude: {req_emerald_ore_color}{req_emerald_ore}&7/500"
           - "&8- Miner diamant: {req_diamond_ore_color}{req_diamond_ore}&7/1 000"
           - "&8- Miner fer: {req_iron_ore_color}{req_iron_ore}&7/2 000"
@@ -776,7 +882,6 @@ items:
         enchants:
           efficiency: 7
           mending: 1
-          silk_touch: 1
           unbreaking: 5
 
       5:
@@ -785,7 +890,6 @@ items:
           blocks-mined: 500000
           miner-job-name: "Mineur"
           miner-job-level: 40
-          mining-money: 7500000
           ores:
             emerald: 500
             diamond: 1000
@@ -808,7 +912,6 @@ items:
         enchants:
           efficiency: 8
           mending: 1
-          silk_touch: 1
           unbreaking: 5
         effects:
           PICKAXE_3X3:
@@ -866,6 +969,8 @@ items:
     enabled: true
     material: BOW
     max-level: 5
+    requirements:
+      enabled: true
 
     xp:
       enabled: true
@@ -876,6 +981,7 @@ items:
     levels:
       1:
         required-xp: 0
+        evolution-cost: 10000
         name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau I)"
         custom-model-data: 10002
         unbreakable: true
@@ -884,7 +990,11 @@ items:
           - "&7Un &farc très spécial &7fabriqué"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fFlèches tirées: &a{total_xp}/500"
+          - "&7Challenges:"
+          - "&8- Tirer: {req_arrows_shot_color}{req_arrows_shot}&7/2 500 flèches"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/10"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -893,7 +1003,12 @@ items:
           unbreaking: 4
 
       2:
-        required-xp: 500
+        required-xp: 2500
+        evolution-cost: 100000
+        requirements:
+          arrows-shot: 2500
+          hunter-job-name: "Chasseur"
+          hunter-job-level: 10
         name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -902,7 +1017,11 @@ items:
           - "&7Un &farc très spécial &7fabriqué"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fFlèches tirées: &a{total_xp}/1000"
+          - "&7Challenges:"
+          - "&8- Tirer: {req_arrows_shot_color}{req_arrows_shot}&7/15 000 flèches"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/25"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -911,7 +1030,12 @@ items:
           unbreaking: 5
 
       3:
-        required-xp: 1000
+        required-xp: 15000
+        evolution-cost: 500000
+        requirements:
+          arrows-shot: 15000
+          hunter-job-name: "Chasseur"
+          hunter-job-level: 25
         name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -920,7 +1044,11 @@ items:
           - "&7Un &farc très spécial &7fabriqué"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fFlèches tirées: &a{total_xp}/2500"
+          - "&7Challenges:"
+          - "&8- Tirer: {req_arrows_shot_color}{req_arrows_shot}&7/75 000 flèches"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/40"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -930,7 +1058,12 @@ items:
           punch: 1
 
       4:
-        required-xp: 2500
+        required-xp: 75000
+        evolution-cost: 3000000
+        requirements:
+          arrows-shot: 75000
+          hunter-job-name: "Chasseur"
+          hunter-job-level: 40
         name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau IV)"
         custom-model-data: 10003
         unbreakable: true
@@ -939,7 +1072,11 @@ items:
           - "&7Un &farc très spécial &7fabriqué"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fFlèches tirées: &a{total_xp}/7500"
+          - "&7Challenges:"
+          - "&8- Tirer: {req_arrows_shot_color}{req_arrows_shot}&7/250 000 flèches"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/50"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -949,7 +1086,11 @@ items:
           punch: 2
 
       5:
-        required-xp: 7500
+        required-xp: 250000
+        requirements:
+          arrows-shot: 250000
+          hunter-job-name: "Chasseur"
+          hunter-job-level: 50
         name: "&x&e&7&5&3&5&3&lArc évolutif &f(Niveau V)"
         custom-model-data: 10005
         unbreakable: true
@@ -980,6 +1121,8 @@ items:
     enabled: true
     material: DIAMOND_SWORD
     max-level: 5
+    requirements:
+      enabled: true
 
     xp:
       enabled: true
@@ -990,6 +1133,7 @@ items:
     levels:
       1:
         required-xp: 0
+        evolution-cost: 10000
         name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau I)"
         custom-model-data: 10002
         unbreakable: true
@@ -998,7 +1142,11 @@ items:
           - "&7Une &fépée très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fMonstres tués: &a{total_xp}/10000"
+          - "&7Challenges:"
+          - "&8- Éliminer: {req_bow_mob_kills_color}{req_bow_mob_kills}&7/2 500 mobs"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/10"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1007,7 +1155,12 @@ items:
           unbreaking: 4
 
       2:
-        required-xp: 10000
+        required-xp: 2500
+        evolution-cost: 100000
+        requirements:
+          bow-mob-kills: 2500
+          miner-job-name: "Chasseur"
+          miner-job-level: 10
         name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -1016,7 +1169,11 @@ items:
           - "&7Une &fépée très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fMonstres tués: &a{total_xp}/25000"
+          - "&7Challenges:"
+          - "&8- Éliminer: {req_bow_mob_kills_color}{req_bow_mob_kills}&7/15 000 mobs"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/25"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1028,7 +1185,12 @@ items:
           unbreaking: 4
 
       3:
-        required-xp: 25000
+        required-xp: 15000
+        evolution-cost: 500000
+        requirements:
+          bow-mob-kills: 15000
+          miner-job-name: "Chasseur"
+          miner-job-level: 25
         name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -1037,7 +1199,11 @@ items:
           - "&7Une &fépée très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fMonstres tués: &a{total_xp}/100000"
+          - "&7Challenges:"
+          - "&8- Éliminer: {req_bow_mob_kills_color}{req_bow_mob_kills}&7/75 000 mobs"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/40"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1049,7 +1215,12 @@ items:
           unbreaking: 5
 
       4:
-        required-xp: 100000
+        required-xp: 75000
+        evolution-cost: 3000000
+        requirements:
+          bow-mob-kills: 75000
+          miner-job-name: "Chasseur"
+          miner-job-level: 40
         name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau IV)"
         custom-model-data: 10003
         unbreakable: true
@@ -1058,7 +1229,11 @@ items:
           - "&7Une &fépée très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fMonstres tués: &a{total_xp}/250000"
+          - "&7Challenges:"
+          - "&8- Éliminer: {req_bow_mob_kills_color}{req_bow_mob_kills}&7/500 000 mobs"
+          - "&8- Chasseur niveau: {req_miner_level_color}{req_miner_level}&7/50"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1071,7 +1246,11 @@ items:
           unbreaking: 5
 
       5:
-        required-xp: 250000
+        required-xp: 500000
+        requirements:
+          bow-mob-kills: 500000
+          miner-job-name: "Chasseur"
+          miner-job-level: 50
         name: "&x&e&7&5&3&5&3&lÉpée évolutive &f(Niveau V)"
         custom-model-data: 10005
         unbreakable: true
@@ -1274,6 +1453,8 @@ items:
     enabled: true
     material: DIAMOND_AXE
     max-level: 5
+    requirements:
+      enabled: true
 
     xp:
       enabled: true
@@ -1284,6 +1465,7 @@ items:
     levels:
       1:
         required-xp: 0
+        evolution-cost: 10000
         name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau I)"
         custom-model-data: 10002
         unbreakable: true
@@ -1292,7 +1474,11 @@ items:
           - "&7Une &fhache très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBûches coupées: &a{total_xp}/10000"
+          - "&7Challenges:"
+          - "&8- Couper: {req_blocks_color}{req_blocks_mined}&7/5 000 bûches"
+          - "&8- Bucheron niveau: {req_miner_level_color}{req_miner_level}&7/5"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1301,7 +1487,12 @@ items:
           unbreaking: 4
 
       2:
-        required-xp: 10000
+        required-xp: 5000
+        evolution-cost: 100000
+        requirements:
+          blocks-mined: 5000
+          miner-job-name: "Bucheron"
+          miner-job-level: 5
         name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -1310,7 +1501,11 @@ items:
           - "&7Une &fhache très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBûches coupées: &a{total_xp}/25000"
+          - "&7Challenges:"
+          - "&8- Couper: {req_blocks_color}{req_blocks_mined}&7/25 000 bûches"
+          - "&8- Bucheron niveau: {req_miner_level_color}{req_miner_level}&7/10"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1320,6 +1515,11 @@ items:
 
       3:
         required-xp: 25000
+        evolution-cost: 500000
+        requirements:
+          blocks-mined: 25000
+          miner-job-name: "Bucheron"
+          miner-job-level: 10
         name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -1328,7 +1528,11 @@ items:
           - "&7Une &fhache très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBûches coupées: &a{total_xp}/100000"
+          - "&7Challenges:"
+          - "&8- Couper: {req_blocks_color}{req_blocks_mined}&7/100 000 bûches"
+          - "&8- Bucheron niveau: {req_miner_level_color}{req_miner_level}&7/20"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1338,6 +1542,11 @@ items:
 
       4:
         required-xp: 100000
+        evolution-cost: 3000000
+        requirements:
+          blocks-mined: 100000
+          miner-job-name: "Bucheron"
+          miner-job-level: 20
         name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau IV)"
         custom-model-data: 10003
         unbreakable: true
@@ -1346,7 +1555,13 @@ items:
           - "&7Une &fhache très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBûches coupées: &a{total_xp}/250000"
+          - "&7Challenges:"
+          - "&8- Couper: {req_blocks_color}{req_blocks_mined}&7/250 000 bûches"
+          - "&8- Bucheron niveau: {req_miner_level_color}{req_miner_level}&7/30"
+          - "&8- Farmer citrouilles: {req_pumpkin_color}{req_pumpkin}&7/10 000"
+          - "&8- Farmer pastèques: {req_melon_color}{req_melon}&7/10 000"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -1356,6 +1571,13 @@ items:
 
       5:
         required-xp: 250000
+        requirements:
+          blocks-mined: 250000
+          miner-job-name: "Bucheron"
+          miner-job-level: 30
+          crops:
+            pumpkin: 10000
+            melon: 10000
         name: "&x&e&7&5&3&5&3&lHache évolutive &f(Niveau V)"
         custom-model-data: 10005
         unbreakable: true

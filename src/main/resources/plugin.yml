@@ -32,3 +32,15 @@ permissions:
   oxariaevolutifs.toggle:
     description: Permet d'activer ou désactiver un type d'item évolutif.
     default: op
+
+  oxariaevolutifs.setrequirement:
+    description: Permet de modifier l'XP requise d'un niveau d'item évolutif.
+    default: op
+
+  oxariaevolutifs.completeobjective:
+    description: Permet de compléter l'objectif actuel d'un item évolutif tenu.
+    default: op
+
+  oxariaevolutifs.objective.addxp:
+    description: Permet d'ajouter de la progression à un challenge d'objectif.
+    default: op

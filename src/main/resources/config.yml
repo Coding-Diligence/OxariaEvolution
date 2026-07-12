@@ -266,6 +266,33 @@ messages:
   add-xp-usage: "{prefix}&cUtilisation : /oei addxp <joueur> <montant>"
   add-xp-success: "{prefix}&aTu as ajouté &f{amount} XP &aà l'item &f{item} &ade &f{player}&a. &7Niveau {old_level} → {level}, XP : {xp}."
   add-xp-received: "{prefix}&aTon item &f{item} &aa reçu &f{amount} XP&a. &7Niveau {old_level} → {level}, XP : {xp}."
+  set-requirement-usage: "{prefix}&cUtilisation : /oei setrequirement <item> <niveau> <xp-requis>"
+  invalid-requirement-value: "{prefix}&cLe niveau et l'XP requis doivent être des nombres entiers valides."
+  invalid-requirement-level: "{prefix}&cNiveau invalide. Ce tool a des niveaux de 1 à {max_level}."
+  invalid-requirement-xp: "{prefix}&cL'XP requise doit être un entier positif ou nul."
+  requirement-path-missing: "{prefix}&cLe niveau {level} de l'item {item} n'existe pas dans la configuration."
+  set-requirement-success: "{prefix}&aRequirement mis à jour : &f{item} &7niveau &f{level} &7-> &f{xp} XP requis&a. &7Items rafraîchis: {refreshed}."
+  complete-objective-usage: "{prefix}&cUtilisation : /oei completeobjective <joueur>"
+  objective-already-complete-max: "{prefix}&eL'item &f{item} &eest déjà au niveau max."
+  objective-already-complete: "{prefix}&eL'objectif actuel de &f{item} &eest déjà complété."
+  complete-objective-success: "{prefix}&aObjectif complété pour &f{player}&a: &f{item} &7niveau {old_level} → {level}&a, XP : {xp}."
+  complete-objective-received: "{prefix}&aTon objectif actuel pour &f{item} &aa été complété. &7Niveau {old_level} → {level}."
+  objective-addxp-usage: "{prefix}&cUtilisation : /oei objective addxp <joueur> <index_challenge> [montant]"
+  objective-invalid-index: "{prefix}&cL'index du challenge doit être un entier (1..n)."
+  objective-invalid-amount: "{prefix}&cLe montant doit être un entier positif."
+  objective-none: "{prefix}&eAucun challenge d'objectif actif pour cet item."
+  objective-invalid-index-range: "{prefix}&cIndex invalide. Choisis entre 1 et {max}."
+  objective-update-failed: "{prefix}&cImpossible de mettre à jour ce challenge."
+  objective-addxp-success: "{prefix}&aChallenge #{index} {mode} pour &f{player}&a: &f{label} &7({progress}/{required})."
+  objective-addxp-received: "{prefix}&aTon challenge #{index} &f{label} &aa été mis à jour. &7({progress}/{required})"
+  evolution-gui-requirements-missing: "{prefix}&cTu ne peux pas faire évoluer cet item tant que tous les requirements ne sont pas complétés."
+  evolution-gui-max-level: "{prefix}&eCet item est déjà au niveau maximum."
+  evolution-gui-no-cost: "{prefix}&cAucun coût d'évolution n'est défini pour cet item."
+  evolution-gui-no-economy: "{prefix}&cLe système d'économie n'est pas disponible."
+  evolution-gui-no-money: "{prefix}&cTu n'as pas assez d'argent. &7Coût: &f{cost}$&7, solde: &f{balance}$"
+  evolution-gui-withdraw-failed: "{prefix}&cImpossible de retirer l'argent nécessaire pour l'évolution."
+  evolution-gui-item-changed: "{prefix}&cL'item en main a changé. Réessaie avec le bon outil."
+  evolution-gui-success: "{prefix}&aItem évolué en &f{item} &7niveau {level}&a. &7Coût: &f{cost}$"
   reload: "{prefix}&aConfiguration rechargée."
   give: "{prefix}&aTu as donné &f{item} &aniveau &f{level} &aà &f{player}&a."
   received: "{prefix}&aTu as reçu &f{item} &aniveau &f{level}&a."
@@ -289,6 +316,9 @@ settings:
     give: "oxariaevolutifs.give"
     add-xp: "oxariaevolutifs.addxp"
     toggle-item: "oxariaevolutifs.toggle"
+    set-requirement: "oxariaevolutifs.setrequirement"
+    complete-objective: "oxariaevolutifs.completeobjective"
+    objective-addxp: "oxariaevolutifs.objective.addxp"
 
   auto-save-refresh: true
 
@@ -619,6 +649,8 @@ items:
     enabled: true
     material: DIAMOND_PICKAXE
     max-level: 5
+    requirements:
+      enabled: true
 
     xp:
       enabled: true
@@ -629,6 +661,7 @@ items:
     levels:
       1:
         required-xp: 0
+        evolution-cost: 10000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau I)"
         custom-model-data: 10002
         unbreakable: true
@@ -637,7 +670,12 @@ items:
           - "&7Une &fpioche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBlocs cassés: &a{total_xp}/10000"
+          - "&7Challenges:"
+          - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/5 000 blocs"
+          - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/10"
+          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/25 000$"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -646,7 +684,13 @@ items:
           unbreaking: 4
 
       2:
-        required-xp: 10000
+        required-xp: 5000
+        evolution-cost: 100000
+        requirements:
+          blocks-mined: 5000
+          miner-job-name: "Mineur"
+          miner-job-level: 10
+          mining-money: 25000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau II)"
         custom-model-data: 10001
         unbreakable: true
@@ -655,7 +699,12 @@ items:
           - "&7Une &fpioche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBlocs cassés: &a{total_xp}/25000"
+          - "&7Challenge:"
+          - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/25 000 blocs"
+          - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/20"
+          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/250 000$"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -665,6 +714,12 @@ items:
 
       3:
         required-xp: 25000
+        evolution-cost: 500000
+        requirements:
+          blocks-mined: 25000
+          miner-job-name: "Mineur"
+          miner-job-level: 20
+          mining-money: 250000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau III)"
         custom-model-data: 10004
         unbreakable: true
@@ -673,7 +728,13 @@ items:
           - "&7Une &fpioche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBlocs cassés: &a{total_xp}/100000"
+          - "&7Challenge:"
+          - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/100 000 blocs"
+          - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/30"
+          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/2 000 000$"
+          - "&8- Miner fer: {req_iron_ore_color}{req_iron_ore}&7/1 000"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -684,6 +745,14 @@ items:
 
       4:
         required-xp: 100000
+        evolution-cost: 3000000
+        requirements:
+          blocks-mined: 100000
+          miner-job-name: "Mineur"
+          miner-job-level: 30
+          mining-money: 2000000
+          ores:
+            iron: 1000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau IV)"
         custom-model-data: 10003
         unbreakable: true
@@ -692,7 +761,16 @@ items:
           - "&7Une &fpioche très spéciale &7fabriquée"
           - "&7par un &fvieil ouvrier"
           - ""
-          - "&fBlocs cassés: &a{total_xp}/250000"
+          - "&7Challenge:"
+          - "&8- Miner: {req_blocks_color}{req_blocks_mined}&7/500 000 blocs"
+          - "&8- Mineur niveau: {req_miner_level_color}{req_miner_level}&7/40"
+          - "&8- Générer: {req_mining_money_color}{req_mining_money}$&7/7 500 000$"
+          - "&8- Miner émeraude: {req_emerald_ore_color}{req_emerald_ore}&7/500"
+          - "&8- Miner diamant: {req_diamond_ore_color}{req_diamond_ore}&7/1 000"
+          - "&8- Miner fer: {req_iron_ore_color}{req_iron_ore}&7/2 000"
+          - "&8- Miner charbon: {req_coal_ore_color}{req_coal_ore}&7/5 000"
+          - ""
+          - "&7Coût: &f{evolution_cost}$"
           - ""
           - "&fⵏ"
         enchants:
@@ -702,7 +780,17 @@ items:
           unbreaking: 5
 
       5:
-        required-xp: 250000
+        required-xp: 500000
+        requirements:
+          blocks-mined: 500000
+          miner-job-name: "Mineur"
+          miner-job-level: 40
+          mining-money: 7500000
+          ores:
+            emerald: 500
+            diamond: 1000
+            iron: 2000
+            coal: 5000
         name: "&x&e&7&5&3&5&3&lPioche évolutive &f(Niveau V)"
         custom-model-data: 10005
         unbreakable: true

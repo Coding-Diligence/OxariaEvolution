@@ -2,10 +2,11 @@ package fr.codingdiligence.oxariaEvolutifs.listener;
 
 import fr.codingdiligence.oxariaEvolutifs.OxariaEvolutifs;
 import fr.codingdiligence.oxariaEvolutifs.event.EvolvingToolMultiBreakEvent;
+import fr.codingdiligence.oxariaEvolutifs.gui.EvolutionConfirmationGui;
 import fr.codingdiligence.oxariaEvolutifs.manager.EvolvingItemManager;
 import fr.codingdiligence.oxariaEvolutifs.manager.SellManager;
 import fr.codingdiligence.oxariaEvolutifs.util.MessageUtil;
-import fr.codingdiligence.oxariaFishing.api.event.OxariaLavaFishCatchEvent;
+import fr.kinuro.oxariaFishing.api.event.OxariaLavaFishCatchEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -30,9 +31,13 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -183,6 +188,19 @@ public class EvolvingItemListener implements Listener {
             return;
         }
 
+        Map<Material, Integer> singleBroken = new EnumMap<>(Material.class);
+        singleBroken.put(block.getType(), 1);
+
+        double miningMoney = 0.0;
+
+        if (plugin.getJobsRebornManager() != null) {
+            miningMoney = plugin.getJobsRebornManager()
+                    .estimateBreakRewards(player, block.getType())
+                    .getMoney();
+        }
+
+        manager.recordMiningProgress(tool, singleBroken, miningMoney);
+
         manager.addXp(player, tool, manager.getXpPerBlock(id));
     }
 
@@ -231,9 +249,15 @@ public class EvolvingItemListener implements Listener {
             );
         }
 
+        double miningMoney = 0.0;
+
         if (plugin.getJobsRebornManager() != null) {
-            plugin.getJobsRebornManager().grantBreakRewards(player, batch.brokenMaterials);
+            miningMoney = plugin.getJobsRebornManager()
+                    .grantBreakRewards(player, batch.brokenMaterials)
+                    .getMoney();
         }
+
+        plugin.getItemManager().recordMiningProgress(currentTool, batch.brokenMaterials, miningMoney);
 
         if (plugin.getItemManager().isEffectEnabled(currentTool, "SHOVEL_COMMAND_CHANCE")) {
             for (int i = 0; i < batch.brokenCount; i++) {
@@ -314,6 +338,26 @@ public class EvolvingItemListener implements Listener {
         return plugin.getConfig().getBoolean("jobs-reborn.debug", false)
                 || plugin.getConfig().getBoolean("settings.jobs-reborn.debug", false);
     }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onItemHeld(PlayerItemHeldEvent event) {
+        Player player = event.getPlayer();
+
+        if (isDisabledWorld(player.getWorld().getName())) {
+            return;
+        }
+
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            ItemStack held = player.getInventory().getItemInMainHand();
+
+            if (plugin.getItemManager().hasEvolvingData(held)) {
+                plugin.getItemManager().refreshItem(player, held);
+                player.getInventory().setItemInMainHand(held);
+                player.updateInventory();
+            }
+        });
+    }
+
     @EventHandler
     public void onOxariaLavaFishCatch(OxariaLavaFishCatchEvent event) {
         Player player = event.getPlayer();
@@ -753,19 +797,52 @@ public class EvolvingItemListener implements Listener {
             return;
         }
 
-
         if (event.getItem() == null) {
             return;
         }
 
-
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
+
         if (isDisabledWorld(player.getWorld().getName())) {
             return;
         }
+
         if (!plugin.getItemManager().isEvolvingItem(item)) {
             return;
+        }
+
+        if (player.isSneaking()) {
+            switch (event.getAction()) {
+                case RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK -> {
+                    event.setCancelled(true);
+
+                    EvolvingItemManager itemManager = plugin.getItemManager();
+                    String itemId = itemManager.getItemId(item);
+
+                    if (itemId == null || !itemManager.isItemEnabled(itemId)) {
+                        return;
+                    }
+
+                    int level = itemManager.getLevel(item);
+
+                    if (level >= itemManager.getMaxLevel(itemId)) {
+                        MessageUtil.send(player, MessageUtil.message(plugin, "evolution-gui-max-level"));
+                        return;
+                    }
+
+                    if (!itemManager.canEvolveWithRequirements(player, item)) {
+                        MessageUtil.send(player, MessageUtil.message(plugin, "evolution-gui-requirements-missing"));
+                        return;
+                    }
+
+                    openEvolutionGui(player, item);
+                    return;
+                }
+                default -> {
+                    return;
+                }
+            }
         }
 
         if (!plugin.getItemManager().isEffectEnabled(item, "BOW_INSTANT_SHOT")) {
@@ -829,6 +906,89 @@ public class EvolvingItemListener implements Listener {
 
         player.setCooldown(Material.BOW, cooldownTicks);
         player.playSound(player.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1.0f, 1.4f);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEvolutionGuiClick(InventoryClickEvent event) {
+        InventoryHolder holder = event.getView().getTopInventory().getHolder();
+
+        if (!(holder instanceof EvolutionConfirmationGui gui)) {
+            return;
+        }
+
+        event.setCancelled(true);
+
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+
+        if (!player.getUniqueId().equals(gui.getPlayerId())) {
+            return;
+        }
+
+        if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) {
+            return;
+        }
+
+        if (event.getSlot() == gui.getConfirmSlot()) {
+            ItemStack current = player.getInventory().getItemInMainHand();
+
+            ItemStack preview = gui.getPreviewItem();
+
+            if (preview == null
+                    || !plugin.getItemManager().hasEvolvingData(current)
+                    || !plugin.getItemManager().hasEvolvingData(preview)
+                    || !Objects.equals(plugin.getItemManager().getItemId(current), plugin.getItemManager().getItemId(preview))
+                    || plugin.getItemManager().getLevel(current) != plugin.getItemManager().getLevel(preview)) {
+                MessageUtil.send(player, MessageUtil.message(plugin, "evolution-gui-item-changed"));
+                player.closeInventory();
+                return;
+            }
+
+            if (!plugin.getItemManager().purchaseEvolution(player, current)) {
+                return;
+            }
+
+            player.closeInventory();
+            return;
+        }
+
+        if (event.getSlot() == gui.getCancelSlot()) {
+            player.closeInventory();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEvolutionGuiDrag(InventoryDragEvent event) {
+        InventoryHolder holder = event.getView().getTopInventory().getHolder();
+
+        if (holder instanceof EvolutionConfirmationGui) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onEvolutionGuiClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        InventoryHolder holder = event.getInventory().getHolder();
+
+        if (holder instanceof EvolutionConfirmationGui gui && event.getPlayer() instanceof Player player) {
+            if (player.getUniqueId().equals(gui.getPlayerId())) {
+                // GUI virtuelle, aucun item n'est conservé.
+            }
+        }
+    }
+
+    private void openEvolutionGui(Player player, ItemStack item) {
+        EvolvingItemManager itemManager = plugin.getItemManager();
+        double cost = itemManager.getEvolutionCost(item);
+
+        if (cost <= 0.0) {
+            MessageUtil.send(player, MessageUtil.message(plugin, "evolution-gui-no-cost"));
+            return;
+        }
+
+        EvolutionConfirmationGui gui = new EvolutionConfirmationGui(player, item, cost);
+        gui.open(player);
     }
 
     private void applyBowEnchantments(ItemStack bow, AbstractArrow arrow) {

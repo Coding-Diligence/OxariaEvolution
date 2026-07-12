@@ -128,10 +128,30 @@ public class JobsRebornManager {
         return grantBreakRewards(player, oneBlock);
     }
 
+    public JobsRewardResult estimateBreakRewards(Player player, Material material) {
+        if (material == null) {
+            return JobsRewardResult.empty();
+        }
+
+        Map<Material, Integer> oneBlock = new EnumMap<>(Material.class);
+        oneBlock.put(material, 1);
+        return estimateBreakRewards(player, oneBlock);
+    }
+
+    public JobsRewardResult estimateBreakRewards(Player player, Map<Material, Integer> brokenBlocks) {
+        return calculateBreakRewards(player, brokenBlocks, false);
+    }
+
     /**
      * Accorde en une fois les récompenses Jobs correspondant à plusieurs blocs.
      */
     public JobsRewardResult grantBreakRewards(Player player, Map<Material, Integer> brokenBlocks) {
+        return calculateBreakRewards(player, brokenBlocks, true);
+    }
+
+    private JobsRewardResult calculateBreakRewards(Player player,
+                                                   Map<Material, Integer> brokenBlocks,
+                                                   boolean applyPayout) {
         if (!enabled || player == null || brokenBlocks == null || brokenBlocks.isEmpty()) {
             return JobsRewardResult.empty();
         }
@@ -241,11 +261,11 @@ public class JobsRebornManager {
             }
         }
 
-        if (giveMoney && totalMoney > 0.0) {
+        if (applyPayout && giveMoney && totalMoney > 0.0) {
             giveMoney(player, totalMoney);
         }
 
-        if (giveExperience) {
+        if (applyPayout && giveExperience) {
             for (Map.Entry<Job, Double> entry : experienceByJob.entrySet()) {
                 if (entry.getValue() > 0.0) {
                     Jobs.getPlayerManager().addExperience(jobsPlayer, entry.getKey(), entry.getValue());
@@ -253,12 +273,12 @@ public class JobsRebornManager {
             }
         }
 
-        if (givePoints && totalPoints > 0.0) {
+        if (applyPayout && givePoints && totalPoints > 0.0) {
             jobsPlayer.addPoints(totalPoints);
             jobsPlayer.saveAsync();
         }
 
-        if (totalMoney > 0.0 || totalExperience > 0.0 || totalPoints > 0.0) {
+        if (applyPayout && (totalMoney > 0.0 || totalExperience > 0.0 || totalPoints > 0.0)) {
             addPendingActionBar(
                     player,
                     totalMoney,
@@ -275,6 +295,44 @@ public class JobsRebornManager {
         }
 
         return new JobsRewardResult(totalMoney, totalExperience, totalPoints);
+    }
+
+    public int getJobLevel(Player player, String jobName) {
+        if (!enabled || player == null || jobName == null || jobName.isBlank()) {
+            return 0;
+        }
+
+        JobsPlayer jobsPlayer = Jobs.getPlayerManager().getJobsPlayer(player);
+
+        if (jobsPlayer == null) {
+            return 0;
+        }
+
+        List<JobProgression> progressions = jobsPlayer.getJobProgression();
+
+        if (progressions == null || progressions.isEmpty()) {
+            return 0;
+        }
+
+        String wanted = normalize(jobName);
+
+        for (JobProgression progression : progressions) {
+            if (progression == null || progression.getJob() == null) {
+                continue;
+            }
+
+            String currentName = progression.getJob().getName();
+            String currentNormalized = normalize(currentName);
+
+            if (currentNormalized.equals(wanted)
+                    || currentNormalized.contains(wanted)
+                    || wanted.contains(currentNormalized)
+                    || (wanted.contains("mine") && currentNormalized.contains("mine"))) {
+                return Math.max(0, progression.getLevel());
+            }
+        }
+
+        return 0;
     }
 
     private int countBlocks(Map<Material, Integer> brokenBlocks) {
